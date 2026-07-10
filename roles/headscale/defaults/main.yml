@@ -7,3 +7,8 @@ headscale_listen_addr: "127.0.0.1:8080"
 headscale_db_path: "/var/lib/headscale/db.sqlite"
 headscale_noise_private_key_path: "/var/lib/headscale/noise_private.key"
 headscale_acl_policy_path: "/etc/headscale/acl-policy.hujson"
+
+# Whether pocket-id is up and its Headscale OIDC client secrets have been
+# generated. Keep false until both are true, otherwise the config.yaml
+# template's Vaultwarden lookups for the OIDC client id/secret will fail.
+idp_up: true 

@@ -1,0 +1,24 @@
+include:
+  - ts-service.yml
+
+services:
+  pocket-id:
+    container_name: pocket-id
+    image: pocketid/pocket-id:v2
+    pull_policy: always
+    volumes:
+      - /home/ansible/{{ item.file }}/config:/app/data
+    environment:
+      APP_URL: "https://{{ item.name }}.{{ public_base_domain }}"
+      TRUST_PROXY: "true"
+      ENCRYPTION_KEY: "{{ pocket_id_encryption_key }}"
+    restart: unless-stopped
+    network_mode: service:ts-sidecar
+    depends_on:
+      - ts-sidecar
+    healthcheck:
+      test: ["CMD", "/app/pocket-id", "healthcheck"]
+      interval: 1m30s
+      timeout: 5s
+      retries: 2
+      start_period: 10s

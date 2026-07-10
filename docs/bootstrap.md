@@ -21,6 +21,10 @@ Fill in the values that don't depend on any infra existing yet:
 
 Leave `headscale_api_key` empty for now because it doesn't exist yet.
 
+Also leave `vaultwarden_client_id` / `vaultwarden_client_secret` empty — they
+depend on Pocket ID, which isn't deployed yet either. Vaultwarden boots fine
+with SSO simply non-functional until you fill in real values later.
+
 ## Bootstrap the control-server
 
 ```bash
@@ -90,4 +94,17 @@ just playbook-deploy-services
 ```
 
 No flags, no extra-vars, every `bw` lookup now resolves against Vaultwarden,
-including the rest of `pi4`'s services and every other host.
+including the rest of `pi4`'s services and every other host. This is what
+deploys Pocket ID.
+
+## Enable Vaultwarden SSO (optional, once Pocket ID is up)
+
+In Pocket ID's admin UI, create an OIDC client named "Vaultwarden" with
+callback URL `https://vaultwarden.<your-domain>/identity/connect/oidc-signin`,
+then add its client id/secret as `vaultwarden_client_id` /
+`vaultwarden_client_secret` items in Vaultwarden's own vault (see
+[secrets.md](secrets.md)). Redeploy Vaultwarden to pick them up:
+
+```bash
+just playbook-deploy-services --limit pi4 -e compose_up_only=vault
+```
