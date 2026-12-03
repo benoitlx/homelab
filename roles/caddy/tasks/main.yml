@@ -1,4 +1,20 @@
 ---
+# Caddy is built from source rather than installed from its apt repository,
+# which is hosted on Cloudsmith and can fail with payment/quota errors. The
+# user and systemd unit normally shipped by that package are created here.
+- name: Create the caddy group
+  ansible.builtin.group:
+    name: caddy
+    system: true
+
+- name: Create the caddy user
+  ansible.builtin.user:
+    name: caddy
+    group: caddy
+    system: true
+    home: /var/lib/caddy
+    shell: /usr/sbin/nologin
+
 - name: Install Go (build dependency for xcaddy)
   ansible.builtin.unarchive:
     src: "https://go.dev/dl/go{{ caddy_go_version }}.linux-{{ caddy_go_arch }}.tar.gz"
@@ -13,12 +29,18 @@
     state: link
 
 - name: Build xcaddy
-  ansible.builtin.command: go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
+  ansible.builtin.command:
+    cmd: go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
+    creates: /usr/local/bin/xcaddy
+  environment:
+    GOBIN: /usr/local/bin
+    HOME: /root
 
 - name: Check installed Caddy modules
   ansible.builtin.command: caddy list-modules
   register: caddy_modules
   changed_when: false
+  failed_when: false # caddy doesn't exist yet on a fresh machine
 
 - name: Build Caddy with the OVH DNS plugin
   ansible.builtin.command:
@@ -26,7 +48,7 @@
   environment:
     PATH: "/usr/local/go/bin:{{ ansible_env.PATH }}"
     HOME: /root
-  when: "'dns.providers.ovh' not in caddy_modules.stdout"
+  when: "'dns.providers.ovh' not in (caddy_modules.stdout | default(''))"
   changed_when: true
 
 - name: Install the custom Caddy build
@@ -37,7 +59,7 @@
     owner: root
     group: root
     mode: '755'
-  when: "'dns.providers.ovh' not in caddy_modules.stdout"
+  when: "'dns.providers.ovh' not in (caddy_modules.stdout | default(''))"
   notify: Restart caddy
 
 - name: Ensure Caddy sites directory exists
@@ -63,8 +85,18 @@
     mode: '644'
   notify: Reload caddy
 
+- name: Install the caddy systemd unit
+  ansible.builtin.template:
+    src: caddy.service.j2
+    dest: /etc/systemd/system/caddy.service
+    owner: root
+    group: root
+    mode: '644'
+  notify: Restart caddy
+
 - name: Enable and start caddy
-  ansible.builtin.service:
+  ansible.builtin.systemd_service:
     name: caddy
     enabled: true
     state: started
+    daemon_reload: true
