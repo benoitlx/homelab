@@ -11,8 +11,19 @@ services:
     pull_policy: always
     volumes:
       - /home/ansible/{{ item.file }}/config:/data
+    environment:
+      DOMAIN: "https://{{ item.name }}.{{ public_base_domain }}"
+      SIGNUPS_ALLOWED: false
+      SSO_ENABLED: true
+      SSO_SIGNUPS_MATCH_EMAIL: true
+      SSO_ALLOW_UNKNOWN_EMAIL_VERIFICATION: false
+      SSO_PKCE: true
+      SSO_SCOPES: "email profile groups offline_access"
+      SSO_CLIENT_ID: "{{ vaultwarden_client_id }}"
+      SSO_CLIENT_SECRET: "{{ vaultwarden_client_secret }}"
+      SSO_AUTHORITY: "https://{{ zitadel_domain }}"
     restart: unless-stopped
     network_mode: service:ts-sidecar
     depends_on:
       - ts-sidecar
-  
+
