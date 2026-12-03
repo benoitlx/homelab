@@ -1,22 +1,4 @@
 ---
-- name: Add Caddy GPG key
-  ansible.builtin.get_url:
-    url: https://dl.cloudsmith.io/public/caddy/stable/gpg.key
-    dest: /etc/apt/keyrings/caddy.asc
-    mode: '0644'
-    owner: root
-
-- name: Add Caddy repository
-  ansible.builtin.apt_repository:
-    repo: deb [signed-by=/etc/apt/keyrings/caddy.asc] https://dl.cloudsmith.io/public/caddy/stable/deb/debian any-version main
-    state: present
-
-- name: Install Caddy
-  ansible.builtin.apt:
-    name: caddy
-    state: present
-    update_cache: true
-
 - name: Install Go (build dependency for xcaddy)
   ansible.builtin.unarchive:
     src: "https://go.dev/dl/go{{ caddy_go_version }}.linux-{{ caddy_go_arch }}.tar.gz"
@@ -30,23 +12,8 @@
     dest: /usr/local/bin/go
     state: link
 
-- name: Add xcaddy GPG key
-  ansible.builtin.get_url:
-    url: https://dl.cloudsmith.io/public/caddy/xcaddy/gpg.key
-    dest: /etc/apt/keyrings/caddy-xcaddy.asc
-    mode: '0644'
-    owner: root
-
-- name: Add xcaddy repository
-  ansible.builtin.apt_repository:
-    repo: deb [signed-by=/etc/apt/keyrings/caddy-xcaddy.asc] https://dl.cloudsmith.io/public/caddy/xcaddy/deb/debian any-version main
-    state: present
-
-- name: Install xcaddy
-  ansible.builtin.apt:
-    name: xcaddy
-    state: present
-    update_cache: true
+- name: Build xcaddy
+  ansible.builtin.command: go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
 
 - name: Check installed Caddy modules
   ansible.builtin.command: caddy list-modules
