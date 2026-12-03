@@ -21,6 +21,10 @@ Fill in the values that don't depend on any infra existing yet:
 
 Leave `headscale_api_key` empty for now because it doesn't exist yet.
 
+Also leave `vaultwarden_client_id` / `vaultwarden_client_secret` empty — they
+depend on Zitadel, which isn't deployed yet either. Vaultwarden boots fine
+with SSO simply non-functional until you fill in real values later.
+
 ## Bootstrap the control-server
 
 ```bash
@@ -90,5 +94,51 @@ just playbook-deploy-control-server
 just playbook-deploy-services
 ```
 
-No flags, no extra-vars, every `rbw` lookup now resolves against Vaultwarden,
-including the rest of `pi4`'s services and every other host.
+No flags, no extra-vars, every `bw` lookup now resolves against Vaultwarden,
+including the rest of `pi4`'s services and every other host. This is what
+deploys Zitadel.
+
+## Log into Zitadel (once it's deployed)
+
+Visit `https://<zitadel_domain>` and sign in with `zitadel_admin_email` /
+`zitadel_admin_password` (see [secrets.md](secrets.md)) — Zitadel forces a
+password change on this first login.
+
+## Enable Vaultwarden SSO (optional, once Zitadel is up)
+
+In Zitadel's console, create a project and an OIDC application named
+"Vaultwarden" (type Web, authentication method **CODE** — not PKCE, otherwise
+Zitadel won't issue a `client_secret`) with redirect URI
+`https://vaultwarden.<your-domain>/identity/connect/oidc-signin`, then add
+its client id/secret as `vaultwarden_client_id` / `vaultwarden_client_secret`
+items in Vaultwarden's own vault (see [secrets.md](secrets.md)). Redeploy
+Vaultwarden to pick them up:
+
+```bash
+just playbook-deploy-services --limit pi4 -e compose_up_only=vault
+```
+
+## Enable Headscale SSO (optional, once Zitadel is up)
+
+In Zitadel's console, create an OIDC application named "Headscale" the same
+way (type Web, authentication method **CODE**), with redirect URI
+`https://headscale.<your-domain>/oidc/callback`. Add its client id/secret as
+`headscale_client_id` / `headscale_client_secret` in
+`group_vars/control_server.yml`, set `idp_up: true` (see
+`roles/headscale/defaults/main.yml`), and redeploy the control-server:
+
+```bash
+just playbook-deploy-control-server
+```
+
+## Enable Headplane SSO (optional, once Zitadel is up)
+
+Same idea for Headplane's own admin UI: create an OIDC application named
+"Headplane" (type Web, authentication method **CODE**), redirect URI
+`https://headplane.<your-domain>/admin/oidc/callback`. Add its client
+id/secret as `headplane_client_id` / `headplane_client_secret` in
+`group_vars/control_server.yml`, then redeploy the control-server:
+
+```bash
+just playbook-deploy-control-server
+```
