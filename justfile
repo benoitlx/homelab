@@ -56,6 +56,25 @@ venv:
 lint *ARGS:
     {{venv_bin}}/ansible-lint {{ARGS}}
 
+# Check that every secret used by the playbooks exists in rbw (values are never printed)
+[group('tooling')]
+check-secrets:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    rbw unlock
+    rbw sync
+    names=$(grep -rhoE "rbw get --field notes [A-Za-z0-9_-]+" group_vars host_vars playbooks roles | awk '{print $NF}' | sort -u)
+    missing=0
+    for name in $names; do
+        if [[ -n "$(rbw get --field notes "$name" 2>/dev/null)" ]]; then
+            echo "ok       $name"
+        else
+            echo "MISSING  $name"
+            missing=1
+        fi
+    done
+    exit $missing
+
 # Export information about all hosts, as gathered by Ansible (including variables)
 [group('tooling')]
 cmdb:

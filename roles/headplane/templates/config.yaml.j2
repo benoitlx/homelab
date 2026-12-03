@@ -5,7 +5,7 @@ server:
 headscale:
   url: {{ headplane_headscale_url }}
   config_path: {{ headplane_headscale_config_path }}
-  api_key: {{ lookup('community.general.bitwarden', 'headscale_api_key', field='notes')[0] }}
+  api_key: {{ lookup('pipe', 'rbw get --field notes headscale_api_key') }}
 
 integration:
   proc:

@@ -20,7 +20,7 @@
       ansible.builtin.include_role:
         name: headscale_preauthkey
       vars:
-        headscale_preauthkey_api_key: "{{ lookup('community.general.bitwarden', 'headscale_api_key', field='notes')[0] }}"
+        headscale_preauthkey_api_key: "{{ lookup('pipe', 'rbw get --field notes headscale_api_key') }}"
         headscale_preauthkey_user: "{{ compose_up_headscale_user }}"
         headscale_preauthkey_expiration_seconds: "{{ compose_up_preauthkey_expiration_seconds }}"
         headscale_preauthkey_tags: "{{ (item.tags | default([])) + [inventory_hostname.split('.')[0]] }}"

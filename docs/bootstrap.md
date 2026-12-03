@@ -1,7 +1,7 @@
 # Bootstrap: deploying from zero
 
 All secrets in this repo are read from a self-hosted **Vaultwarden** vault via
-`lookup('community.general.bitwarden', ...)` (see [secrets.md](secrets.md)).
+`lookup('pipe', 'rbw get ...')` (see [secrets.md](secrets.md)).
 That creates a circular dependency the very first time you deploy: Vaultwarden
 itself is deployed by the same playbooks, so it can't be up yet when its own
 secrets are looked up. There is no Bitwarden cloud fallback in this setup.
@@ -68,12 +68,13 @@ Open the Vaultwarden instance you just deployed, create the `ansible`
 vault/collection, and add every item listed in [secrets.md](secrets.md),
 using the values currently sitting in `.bootstrap-secrets.yml`.
 
-Then point the local `bw` CLI at it and log in:
+Then point the local [`rbw`](https://github.com/doy/rbw) CLI at it and log in:
 
 ```bash
-bw config server https://vault.<your-domain>
-bw login
-bw unlock
+rbw config set base_url https://vault.<your-domain>
+rbw config set email <your-vaultwarden-email>
+rbw login
+rbw sync
 ```
 
 Once every item is confirmed present in Vaultwarden, delete the temp file:
@@ -89,5 +90,5 @@ just playbook-deploy-control-server
 just playbook-deploy-services
 ```
 
-No flags, no extra-vars, every `bw` lookup now resolves against Vaultwarden,
+No flags, no extra-vars, every `rbw` lookup now resolves against Vaultwarden,
 including the rest of `pi4`'s services and every other host.
