@@ -12,6 +12,7 @@ integration:
   proc:
     enabled: true
 
+{% if idp_up | default(false) %}
 oidc:
   enabled: true
   issuer: "https://{{ zitadel_domain }}"
@@ -19,5 +20,6 @@ oidc:
   client_secret: "{{ headplane_client_secret }}"
   # Same secret as headscale.api_key above — Headplane's OIDC flow uses its
   # own copy of it to authenticate sessions against the Headscale API.
-  headscale_api_key: "{{ lookup('community.general.bitwarden', 'headscale_api_key', field='notes')[0] }}"
+  headscale_api_key: "{{ lookup('pipe', 'rbw get --field notes headscale_api_key') }}"
   use_pkce: true
+{% endif %}

@@ -94,7 +94,7 @@ just playbook-deploy-control-server
 just playbook-deploy-services
 ```
 
-No flags, no extra-vars, every `bw` lookup now resolves against Vaultwarden,
+No flags, no extra-vars, every `rbw` lookup now resolves against Vaultwarden,
 including the rest of `pi4`'s services and every other host. This is what
 deploys Zitadel.
 
@@ -137,7 +137,9 @@ Same idea for Headplane's own admin UI: create an OIDC application named
 "Headplane" (type Web, authentication method **CODE**), redirect URI
 `https://headplane.<your-domain>/admin/oidc/callback`. Add its client
 id/secret as `headplane_client_id` / `headplane_client_secret` in
-`group_vars/control_server.yml`, then redeploy the control-server:
+`group_vars/control_server.yml`, make sure `idp_up: true` is set there too
+(it enables OIDC for both Headscale and Headplane, so create both clients
+first), then redeploy the control-server:
 
 ```bash
 just playbook-deploy-control-server

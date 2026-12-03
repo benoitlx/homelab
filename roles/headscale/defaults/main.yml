@@ -11,4 +11,5 @@ headscale_acl_policy_path: "/etc/headscale/acl-policy.hujson"
 # Whether Zitadel is up and Headscale's OIDC client id/secret have been
 # generated for it. Keep false until both are true, otherwise the
 # config.yaml template's OIDC client id/secret lookups will fail.
-idp_up: false
+# Not prefixed with headscale_ because the headplane role uses it too.
+idp_up: false # noqa: var-naming[no-role-prefix]
