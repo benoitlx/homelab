@@ -1,0 +1,6 @@
+---
+- name: Restart caddy-ovh
+  community.docker.docker_container:
+    name: caddy-ovh
+    state: started
+    restart: true

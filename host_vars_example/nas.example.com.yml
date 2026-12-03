@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=schema.json
+
+# Synology (or any host that already has its own Tailscale identity and
+# Docker/Container Manager) — this host doesn't go through compose_up, so
+# `services:` stays empty. See roles/synology_caddy and the "Synology NAS"
+# play in playbooks/deploy-services.yml. Must also be listed under the
+# `synology_hosts` inventory group (see hosts.example).
+services: []
+
+synology_caddy_domain_name: nas
+synology_dsm_port: 5000

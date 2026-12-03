@@ -1,0 +1,30 @@
+---
+- name: Ensure the Caddy project directory exists
+  ansible.builtin.file:
+    path: "{{ synology_caddy_dir }}"
+    state: directory
+    mode: '755'
+
+- name: Copy the Caddy+OVH-DNS Dockerfile
+  ansible.builtin.copy:
+    src: Dockerfile
+    dest: "{{ synology_caddy_dir }}/Dockerfile"
+    mode: '644'
+
+- name: Render the Caddyfile
+  ansible.builtin.template:
+    src: Caddyfile.j2
+    dest: "{{ synology_caddy_dir }}/Caddyfile"
+    mode: '644'
+  notify: Restart caddy-ovh
+
+- name: Render the docker-compose.yml
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ synology_caddy_dir }}/docker-compose.yml"
+    mode: '644'
+
+- name: Deploy the Caddy+OVH-DNS container
+  community.docker.docker_compose_v2:
+    project_src: "{{ synology_caddy_dir }}"
+    build: always

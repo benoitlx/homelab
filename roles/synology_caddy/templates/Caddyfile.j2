@@ -1,0 +1,11 @@
+{{ synology_caddy_domain_name }}.{{ public_base_domain }} {
+    tls {
+        dns ovh {
+            endpoint {{ caddy_ovh_endpoint }}
+            application_key {env.CADDY_OVH_APPLICATION_KEY}
+            application_secret {env.CADDY_OVH_APPLICATION_SECRET}
+            consumer_key {env.CADDY_OVH_CONSUMER_KEY}
+        }
+    }
+    reverse_proxy localhost:{{ synology_dsm_port }}
+}

@@ -1,0 +1,12 @@
+[all]
+pi4 ansible_host=pi4.ts.yourdomain.com
+nas ansible_host=nas.ts.yourdomain.com
+
+[dnsmasq_servers]
+pi4
+
+[synology_hosts]
+nas
+
+[control_server]
+vps ansible_host=headscale.yourdomain.com ansible_port=22

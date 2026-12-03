@@ -5,7 +5,7 @@
     - common
 
 - name: Servers
-  hosts: all:!control_server
+  hosts: all:!control_server:!synology_hosts
   become: true
 
   pre_tasks:
@@ -42,3 +42,12 @@
   become: true
   roles:
     - dnsmasq
+
+# Synology hosts already have their own Tailscale identity (Synology's own
+# package) and Docker (Container Manager) — no docker/tailscale/compose_up
+# roles here, just the Caddy+OVH-DNS container reverse-proxying to DSM.
+- name: Synology NAS
+  hosts: synology_hosts
+  become: true
+  roles:
+    - synology_caddy

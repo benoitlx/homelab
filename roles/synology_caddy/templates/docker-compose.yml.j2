@@ -1,0 +1,16 @@
+services:
+  caddy-ovh:
+    container_name: caddy-ovh
+    build: .
+    network_mode: host
+    environment:
+      CADDY_OVH_APPLICATION_KEY: "{{ caddy_ovh_application_key }}"
+      CADDY_OVH_APPLICATION_SECRET: "{{ caddy_ovh_application_secret }}"
+      CADDY_OVH_CONSUMER_KEY: "{{ caddy_ovh_consumer_key }}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    restart: unless-stopped
+
+volumes:
+  caddy_data:

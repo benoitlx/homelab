@@ -1,0 +1,12 @@
+---
+# Where the compose project lives on the NAS. Must be under a real DSM
+# storage volume (e.g. /volume1) — Container Manager doesn't manage
+# anything outside one.
+synology_caddy_dir: /volume1/docker/caddy-ovh
+
+# Public subdomain this NAS answers on: {{ synology_caddy_domain_name }}.{{ public_base_domain }}
+synology_caddy_domain_name: nas
+
+# DSM's own plain-HTTP port (avoids double-TLS against DSM's self-signed
+# HTTPS on 5001).
+synology_dsm_port: 5000
