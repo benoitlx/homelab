@@ -2,8 +2,29 @@
 headscale_server_url: "https://headscale.yourdomain.com"
 public_base_domain: "yourdomain.com"
 headscale_base_domain: "ts.yourdomain.com"
+zitadel_domain: "auth.yourdomain.com"
 
 caddy_ovh_endpoint: "ovh-eu"
 caddy_ovh_application_key: "your-ovh-application-key"
 caddy_ovh_application_secret: "your-ovh-application-secret"
 caddy_ovh_consumer_key: "your-ovh-consumer-key"
+
+# Cannot be changed later without losing access to data Zitadel encrypted with it
+zitadel_masterkey: "must-be-exactly-32-characters-ok"
+# Zitadel's Postgres superuser password, used once to bootstrap its own db/role
+zitadel_postgres_password: "your-zitadel-postgres-superuser-password"
+zitadel_db_password: "your-zitadel-app-db-password"
+zitadel_admin_email: "admin@yourdomain.com"
+# Only used on first start; you're forced to change it on first login
+zitadel_admin_password: "your-zitadel-initial-admin-password"
+
+vaultwarden_client_id: "your-vaultwarden-oidc-client-id"
+vaultwarden_client_secret: "your-vaultwarden-oidc-client-secret"
+
+# 64 hex chars, e.g. `openssl rand -hex 32`
+homarr_secret_encryption_key: "your-64-char-hex-encryption-key"
+# Random string, e.g. `openssl rand -base64 32` — must stay stable across restarts
+homarr_auth_secret: "your-homarr-auth-secret"
+
+homarr_client_id: "your-homarr-oidc-client-id"
+homarr_client_secret: "your-homarr-oidc-client-secret"

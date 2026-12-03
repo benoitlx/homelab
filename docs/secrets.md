@@ -24,3 +24,24 @@ Unlock the vault with `rbw unlock` before running a playbook. `rbw` reads from a
 | `caddy_ovh_application_secret` | OVH API application secret | `group_vars/all.yml` | `caddy`, `compose_up` |
 | `caddy_ovh_consumer_key` | OVH API consumer key | `group_vars/all.yml` | `caddy`, `compose_up` |
 | `headplane_cookie_secret` | 32-char random string for Headplane's session cookie signing | `group_vars/control_server.yml` | `headplane` |
+| `zitadel_masterkey` | Random string, **exactly** 32 characters, used by Zitadel to encrypt data at rest — can't be changed later without losing access to that data | `group_vars/all.yml` | `compose_up` (zitadel) |
+| `zitadel_postgres_password` | Password for Zitadel's Postgres superuser (`postgres`), used once to bootstrap its own dedicated database/role on first start | `group_vars/all.yml` | `compose_up` (zitadel) |
+| `zitadel_db_password` | Password Zitadel assigns to its own dedicated `zitadel` Postgres role | `group_vars/all.yml` | `compose_up` (zitadel) |
+| `zitadel_admin_email` | Email address for Zitadel's initial admin user (only applied on first start) | `group_vars/all.yml` | `compose_up` (zitadel) |
+| `zitadel_admin_password` | Initial password for Zitadel's admin user; you're forced to change it on first login | `group_vars/all.yml` | `compose_up` (zitadel) |
+| `headscale_client_id` | OIDC client id, created for Headscale in Zitadel's console | `group_vars/control_server.yml` | `headscale` |
+| `headscale_client_secret` | OIDC client secret, created for Headscale in Zitadel's console | `group_vars/control_server.yml` | `headscale` |
+| `vaultwarden_client_id` | OIDC client id, created for Vaultwarden in Zitadel's console | `group_vars/all.yml` | `compose_up` (vaultwarden) |
+| `vaultwarden_client_secret` | OIDC client secret, created for Vaultwarden in Zitadel's console | `group_vars/all.yml` | `compose_up` (vaultwarden) |
+| `headplane_client_id` | OIDC client id, created for Headplane in Zitadel's console | `group_vars/control_server.yml` | `headplane` |
+| `headplane_client_secret` | OIDC client secret, created for Headplane in Zitadel's console | `group_vars/control_server.yml` | `headplane` |
+| `homarr_secret_encryption_key` | 64 hex chars (`openssl rand -hex 32`), used by Homarr to encrypt integration secrets at rest | `group_vars/all.yml` | `compose_up` (homarr) |
+| `homarr_auth_secret` | Random string (`openssl rand -base64 32`), used by Auth.js to sign/encrypt OAuth state and session cookies — must stay stable across restarts or OIDC logins break with `ERR_JWE_DECRYPTION_FAILED` | `group_vars/all.yml` | `compose_up` (homarr) |
+| `homarr_client_id` | OIDC client id, created for Homarr in Zitadel's console | `group_vars/all.yml` | `compose_up` (homarr) |
+| `homarr_client_secret` | OIDC client secret, created for Homarr in Zitadel's console | `group_vars/all.yml` | `compose_up` (homarr) |
+
+> [!NOTE]
+> `headscale_client_id`/`headscale_client_secret` only need to exist once `idp_up: true` is set (see `roles/headscale/defaults/main.yml`) — until then the OIDC block in `config.yaml.j2` is skipped and these lookups never run.
+
+> [!NOTE]
+> `vaultwarden_client_id`/`vaultwarden_client_secret` are self-referential: Vaultwarden needs them to reach Zitadel, but they're stored inside Vaultwarden's own vault. During bootstrap (before Zitadel or Vaultwarden's vault exist), leave them as empty strings in `.bootstrap-secrets.yml` — Vaultwarden deploys fine with SSO simply non-functional. Once Zitadel is up and has an OIDC client for Vaultwarden, add the real values as Vaultwarden vault items and redeploy Vaultwarden to pick them up. See [bootstrap.md](bootstrap.md).
