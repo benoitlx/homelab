@@ -16,7 +16,7 @@ My homelab heavily rely on [tailscale] with a self-hosted control server (see [h
 ### Prerequisites
 
 On the computer running the playbooks :
-- A python virtualenv with the [requirements](./requirements.txt) installed (`just venv`)
+- A python virtualenv with the [requirements](./requirements.txt) installed (`just venv`) (uses [uv])
 - `figlet` and `lolcat` installed, to generate beautiful ASCII art in the MOTD banner
 - The [bitwarden client][bw-cli] for secrets management
     - You will need to unlock your vault before running playbooks containing secrets
@@ -104,3 +104,4 @@ The control-server (Headscale, Caddy, fail2ban) and the rest of the machines are
 [borg]: https://www.borgbackup.org/
 [tailscale]: https://tailscale.com/
 [headscale]: https://headscale.net/stable/
+[uv]: https://docs.astral.sh/uv/

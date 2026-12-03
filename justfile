@@ -45,7 +45,11 @@ bootstrap-vaultwarden *ARGS: (run_playbook "playbooks/deploy-services.yml" "--li
 [group('tooling')]
 venv:
     #!/usr/bin/env bash
-    [[ -d .venv ]] || (python3 -m venv .venv && {{venv_bin}}/pip install -r requirements.txt && {{venv_bin}}/ansible-galaxy install -r galaxy.ansible.yml --force)
+    set -euo pipefail
+    [[ -d .venv ]] && exit 0
+    uv venv
+    uv pip install -r requirements.txt
+    {{venv_bin}}/ansible-galaxy install -r galaxy.ansible.yml --force
 
 # Run ansible-lint
 [group('tooling')]
