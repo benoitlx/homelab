@@ -8,10 +8,12 @@
 All secrets are stored as items in the `ansible` Vaultwarden vault (self-hosted, no cloud fallback) and fetched at deploy time via:
 
 ```
-lookup('community.general.bitwarden', '<item name>', field='notes')[0]
+lookup('pipe', 'rbw get --field notes <item name>')
 ```
 
 The secret value goes in the item's **notes** field (not password), matching the convention already used for `headscale_api_key` in this repo.
+
+Unlock the vault with `rbw unlock` before running a playbook. `rbw` reads from a local copy of the vault, so run `rbw sync` after adding or changing an item in Vaultwarden, otherwise the lookup fails or returns the old value.
 
 ## Items to create
 

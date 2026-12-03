@@ -18,7 +18,7 @@ My homelab heavily rely on [tailscale] with a self-hosted control server (see [h
 On the computer running the playbooks :
 - A python virtualenv with the [requirements](./requirements.txt) installed (`just venv`) (uses [uv])
 - `figlet` and `lolcat` installed, to generate beautiful ASCII art in the MOTD banner
-- The [bitwarden client][bw-cli] for secrets management
+- The [rust bitwarden client][rbw] for secrets management
     - You will need to unlock your vault before running playbooks containing secrets
 - Recommended: the [`just`][just-manual] command runner
 
@@ -69,7 +69,7 @@ The control-server (Headscale, Caddy, fail2ban) and the rest of the machines are
     - forked driver (working on pi4 with bookworm) : https://github.com/Wartem/seeed-voicecard
     - The forked driver remove the headphone drive. To reanable it search for snc_bcmxxxx in `/etc/modprobe.d/`
 - [ ] watchtower
-- [ ] move from bw cli to rbw cli
+- [x] move from bw cli to rbw cli
 - [ ] borgmatic config template
     - add a `backup: true or false` in the host yaml
     - get the backup `ping_url` from vaultwarden (in order to get notification in case of backup failing from uptime kuma)
@@ -84,7 +84,7 @@ The control-server (Headscale, Caddy, fail2ban) and the rest of the machines are
 - [tailscale ansible role](https://github.com/artis3n/ansible-role-tailscale)
 
 [just-manual]: https://just.systems/man/en/
-[bw-cli]: https://bitwarden.com/help/cli/#download-and-install
+[rbw]: https://github.com/doy/rbw
 [ansible-vscode-extension]: https://marketplace.visualstudio.com/items?itemName=redhat.ansible
 [inventory]: https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html
 [homeassistant]: https://www.home-assistant.io/
