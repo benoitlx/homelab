@@ -66,8 +66,8 @@
   ansible.builtin.file:
     path: /etc/caddy/sites
     state: directory
-    owner: root
-    group: root
+    owner: caddy
+    group: caddy
     mode: '755'
 
 - name: Render per-service Caddyfiles
@@ -80,9 +80,9 @@
   ansible.builtin.template:
     src: templates/Caddyfile.j2
     dest: /etc/caddy/Caddyfile
-    owner: root
-    group: root
-    mode: '644'
+    owner: caddy
+    group: caddy
+    mode: '400'
   notify: Reload caddy
 
 - name: Install the caddy systemd unit
