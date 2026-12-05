@@ -1,5 +1,5 @@
 ---
-headscale_version: "0.29.1"
+headscale_version: "0.29.8"
 headscale_arch: "amd64"
 
 headscale_listen_addr: "127.0.0.1:8080"

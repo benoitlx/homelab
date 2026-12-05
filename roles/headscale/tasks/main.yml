@@ -9,6 +9,7 @@
   ansible.builtin.apt:
     deb: "/tmp/headscale_{{ headscale_version }}_linux_{{ headscale_arch }}.deb"
     state: present
+  notify: Restart headscale
 
 - name: Copy headscale ACL policy
   ansible.builtin.template:
