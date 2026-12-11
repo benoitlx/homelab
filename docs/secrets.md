@@ -29,12 +29,10 @@ Unlock the vault with `rbw unlock` before running a playbook. `rbw` reads from a
 | `zitadel_db_password` | Password Zitadel assigns to its own dedicated `zitadel` Postgres role | `group_vars/all.yml` | `compose_up` (zitadel) |
 | `zitadel_admin_email` | Email address for Zitadel's initial admin user (only applied on first start) | `group_vars/all.yml` | `compose_up` (zitadel) |
 | `zitadel_admin_password` | Initial password for Zitadel's admin user; you're forced to change it on first login | `group_vars/all.yml` | `compose_up` (zitadel) |
-| `headscale_client_id` | OIDC client id, created for Headscale in Zitadel's console | `group_vars/control_server.yml` | `headscale` |
-| `headscale_client_secret` | OIDC client secret, created for Headscale in Zitadel's console | `group_vars/control_server.yml` | `headscale` |
+| `headscale_client_id` | OIDC client id, created for Headscale in Zitadel's console (Headplane reuses it) | `group_vars/control_server.yml` | `headscale`, `headplane` |
+| `headscale_client_secret` | OIDC client secret, created for Headscale in Zitadel's console (Headplane reuses it) | `group_vars/control_server.yml` | `headscale`, `headplane` |
 | `vaultwarden_client_id` | OIDC client id, created for Vaultwarden in Zitadel's console | `group_vars/all.yml` | `compose_up` (vaultwarden) |
 | `vaultwarden_client_secret` | OIDC client secret, created for Vaultwarden in Zitadel's console | `group_vars/all.yml` | `compose_up` (vaultwarden) |
-| `headplane_client_id` | OIDC client id, created for Headplane in Zitadel's console | `group_vars/control_server.yml` | `headplane` |
-| `headplane_client_secret` | OIDC client secret, created for Headplane in Zitadel's console | `group_vars/control_server.yml` | `headplane` |
 
 > [!NOTE]
 > `headscale_client_id`/`headscale_client_secret` only need to exist once `idp_up: true` is set (see `roles/headscale/defaults/main.yml`) — until then the OIDC block in `config.yaml.j2` is skipped and these lookups never run.

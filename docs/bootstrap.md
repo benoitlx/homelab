@@ -127,31 +127,49 @@ Vaultwarden to pick them up:
 just playbook-deploy-services --limit pi4 -e compose_up_only=vault
 ```
 
-## Enable Headscale SSO (optional, once Zitadel is up)
+## Enable Headscale and Headplane SSO (optional, once Zitadel is up)
 
-In Zitadel's console, create an OIDC application named "Headscale" the same
-way (type Web, authentication method **CODE**), with redirect URI
-`https://headscale.<your-domain>/oidc/callback`. Add its client id/secret as
-`headscale_client_id` / `headscale_client_secret` in
-`group_vars/control_server.yml`, set `idp_up: true` (see
-`roles/headscale/defaults/main.yml`), list the emails of the Zitadel accounts
-allowed to register machines in `headscale_oidc_allowed_users` (the playbook
-refuses to enable OIDC without it), and redeploy the control-server:
+Headscale and Headplane share **one** OIDC application: Headplane matches its
+users with Headscale's through the ID the identity provider gives them, which
+must therefore come from the same client (see
+[Headplane's SSO docs](https://headplane.net/features/sso)).
+
+In Zitadel's console, create an OIDC application named "Headscale" (type Web,
+authentication method **CODE**, "Use new Login UI" unchecked) with both
+redirect URIs:
+
+- `https://headscale.<your-domain>/oidc/callback`
+- `https://headplane.<your-domain>/admin/oidc/callback`
+
+Then, in `group_vars/control_server.yml`:
+
+- add its client id/secret as `headscale_client_id` / `headscale_client_secret`
+  (Headplane reuses them, see `roles/headplane/defaults/main.yml`);
+- set `idp_up: true`, which enables OIDC for both;
+- list the emails of the Zitadel accounts allowed to register machines in
+  `headscale_oidc_allowed_users` (the playbook refuses to enable OIDC without
+  it).
+
+Redeploy the control-server:
 
 ```bash
 just playbook-deploy-control-server
 ```
 
-## Enable Headplane SSO (optional, once Zitadel is up)
-
-Same idea for Headplane's own admin UI: create an OIDC application named
-"Headplane" (type Web, authentication method **CODE**), redirect URI
-`https://headplane.<your-domain>/admin/oidc/callback`. Add its client
-id/secret as `headplane_client_id` / `headplane_client_secret` in
-`group_vars/control_server.yml`, make sure `idp_up: true` is set there too
-(it enables OIDC for both Headscale and Headplane, so create both clients
-first), then redeploy the control-server:
+To check that a new user can join the tailnet, register a throwaway node from
+a container (`--network=host` because rootless podman may have no outbound
+network otherwise, `--port=0` to avoid clashing with the host's tailscaled):
 
 ```bash
-just playbook-deploy-control-server
+podman run --rm -it --network=host docker.io/tailscale/tailscale:latest sh -c '
+  tailscaled --tun=userspace-networking --state=mem: --port=0 --socket=/tmp/ts.sock >/dev/null 2>&1 &
+  sleep 3
+  tailscale --socket=/tmp/ts.sock up --login-server=https://headscale.<your-domain> --hostname=ts-test
+  sh'
 ```
+
+Open the printed URL in a private window and sign in with an allowed account,
+then try again with an account that isn't in the list: Headscale must refuse
+it. Afterwards, remove the node with
+`sudo headscale nodes delete --identifier <id>` (see
+`sudo headscale nodes list`).

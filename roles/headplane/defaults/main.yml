@@ -5,3 +5,9 @@ headplane_data_dir: "/var/lib/headplane"
 headplane_port: 3000
 headplane_headscale_url: "http://localhost:8080"
 headplane_headscale_config_path: "/etc/headscale/config.yaml"
+
+# Headplane must use the same OIDC client as Headscale: it matches users by
+# the ID the identity provider gives them, which can differ between clients.
+# See https://headplane.net/features/sso
+headplane_client_id: "{{ headscale_client_id }}"
+headplane_client_secret: "{{ headscale_client_secret }}"
