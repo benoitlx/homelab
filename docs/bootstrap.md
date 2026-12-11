@@ -173,3 +173,15 @@ then try again with an account that isn't in the list: Headscale must refuse
 it. Afterwards, remove the node with
 `sudo headscale nodes delete --identifier <id>` (see
 `sudo headscale nodes list`).
+
+## Enable Homarr SSO (optional, once Zitadel is up)
+
+Same idea for Homarr: create an OIDC application named "Homarr" (type Web,
+authentication method **CODE**), redirect URI
+`https://dash.<your-domain>/api/auth/callback/oidc`. Add its client
+id/secret as `homarr_client_id` / `homarr_client_secret` in
+`group_vars/all.yml`, then redeploy:
+
+```bash
+just playbook-deploy-services --limit pi4 -e compose_up_only=dash
+```

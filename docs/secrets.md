@@ -33,6 +33,10 @@ Unlock the vault with `rbw unlock` before running a playbook. `rbw` reads from a
 | `headscale_client_secret` | OIDC client secret, created for Headscale in Zitadel's console (Headplane reuses it) | `group_vars/control_server.yml` | `headscale`, `headplane` |
 | `vaultwarden_client_id` | OIDC client id, created for Vaultwarden in Zitadel's console | `group_vars/all.yml` | `compose_up` (vaultwarden) |
 | `vaultwarden_client_secret` | OIDC client secret, created for Vaultwarden in Zitadel's console | `group_vars/all.yml` | `compose_up` (vaultwarden) |
+| `homarr_secret_encryption_key` | 64 hex chars (`openssl rand -hex 32`), used by Homarr to encrypt integration secrets at rest | `group_vars/all.yml` | `compose_up` (homarr) |
+| `homarr_auth_secret` | Random string (`openssl rand -base64 32`), used by Auth.js to sign/encrypt OAuth state and session cookies — must stay stable across restarts or OIDC logins break with `ERR_JWE_DECRYPTION_FAILED` | `group_vars/all.yml` | `compose_up` (homarr) |
+| `homarr_client_id` | OIDC client id, created for Homarr in Zitadel's console | `group_vars/all.yml` | `compose_up` (homarr) |
+| `homarr_client_secret` | OIDC client secret, created for Homarr in Zitadel's console | `group_vars/all.yml` | `compose_up` (homarr) |
 
 > [!NOTE]
 > `headscale_client_id`/`headscale_client_secret` only need to exist once `idp_up: true` is set (see `roles/headscale/defaults/main.yml`) — until then the OIDC block in `config.yaml.j2` is skipped and these lookups never run.

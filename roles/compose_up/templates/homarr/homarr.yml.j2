@@ -1,0 +1,36 @@
+include:
+  - ts-service.yml
+{% if not item.public and (item.headscale_node | default(true)) and (item.tls | default(true)) %}
+  - caddy-sidecar.yml
+{% endif %}
+
+services:
+  homarr:
+    container_name: homarr
+    image: ghcr.io/homarr-labs/homarr:latest
+    pull_policy: always
+    volumes:
+      - /home/ansible/{{ item.file }}/config:/appdata
+    environment:
+      SECRET_ENCRYPTION_KEY: "{{ homarr_secret_encryption_key }}"
+      # Required by Auth.js to sign/encrypt OAuth state & session cookies.
+      # Without a stable value, a container restart between the OIDC
+      # redirect and callback breaks the flow (ERR_JWE_DECRYPTION_FAILED).
+      AUTH_SECRET: "{{ homarr_auth_secret }}"
+      BASE_URL: "https://{{ item.name }}.{{ public_base_domain }}"
+      NEXTAUTH_URL: "https://{{ item.name }}.{{ public_base_domain }}"
+      # Caddy already sends X-Forwarded-Proto/Host correctly by default;
+      # Auth.js still needs this to actually trust them instead of building
+      # the OIDC redirect_uri from the internal http://localhost:7575 view.
+      AUTH_TRUST_HOST: true
+      # Keeps the local admin login as a fallback alongside OIDC.
+      AUTH_PROVIDERS: "oidc,credentials"
+      AUTH_OIDC_CLIENT_NAME: "Zitadel"
+      AUTH_OIDC_ISSUER: "https://{{ zitadel_domain }}"
+      AUTH_OIDC_CLIENT_ID: "{{ homarr_client_id }}"
+      AUTH_OIDC_CLIENT_SECRET: "{{ homarr_client_secret }}"
+      AUTH_OIDC_AUTO_LOGIN: true
+    restart: unless-stopped
+    network_mode: service:ts-sidecar
+    depends_on:
+      - ts-sidecar
