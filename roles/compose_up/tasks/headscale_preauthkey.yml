@@ -36,6 +36,7 @@
   when: compose_up_ts_state.stat.exists
 
 - name: Copy docker compose file for {{ item.name }}
+  diff: false # the rendered file contains secrets
   ansible.builtin.template:
     src: "templates/{{ item.file }}/{{ item.file }}.yml.j2"
     dest: "/home/ansible/{{ item.file }}/docker-compose.yml"
@@ -47,6 +48,7 @@
   no_log: true
 
 - name: Copy Tailscale sidecar compose file for {{ item.name }}
+  diff: false # the rendered file contains secrets
   ansible.builtin.template:
     src: templates/ts-service/ts-service.yml.j2
     dest: "/home/ansible/{{ item.file }}/ts-service.yml"

@@ -76,6 +76,7 @@
   when: not caddy_item.public and caddy_item.headscale_node and caddy_item.tls
 
 - name: Copy docker compose files (services without a Headscale node)
+  diff: false # the rendered file contains secrets
   ansible.builtin.template:
     src: templates/{{ item.file }}/{{ item.file }}.yml.j2
     dest: /home/ansible/{{ item.file }}/docker-compose.yml

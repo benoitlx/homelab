@@ -65,6 +65,7 @@
     mode: '660'
 
 - name: Copy headplane config
+  diff: false # the rendered file contains secrets
   ansible.builtin.template:
     src: templates/config.yaml.j2
     dest: /etc/headplane/config.yaml

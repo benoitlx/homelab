@@ -31,6 +31,7 @@
   when: idp_up
 
 - name: Copy headscale config
+  diff: false # the rendered file contains secrets
   ansible.builtin.template:
     src: templates/config.yaml.j2
     dest: /etc/headscale/config.yaml
