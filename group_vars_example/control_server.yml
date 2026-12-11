@@ -7,7 +7,14 @@ fail2ban_ssh_port: 22
 headplane_cookie_secret: "your-32-char-secret-here"
 
 # Set idp_up: true (see roles/headscale/defaults/main.yml) once Zitadel is
-# deployed and an OIDC client has been created for Headscale in it.
+# deployed and OIDC clients have been created for Headscale and Headplane.
+# idp_up: true
+
+# Only these Zitadel accounts can register machines through OIDC. Required
+# when idp_up is true.
+headscale_oidc_allowed_users:
+  - you@yourdomain.com
+
 headscale_client_id: "your-headscale-oidc-client-id"
 headscale_client_secret: "your-headscale-oidc-client-secret"
 

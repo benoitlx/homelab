@@ -22,8 +22,8 @@ Fill in the values that don't depend on any infra existing yet:
 Leave `headscale_api_key` empty for now because it doesn't exist yet.
 
 Also leave `vaultwarden_client_id` / `vaultwarden_client_secret` empty — they
-depend on Zitadel, which isn't deployed yet either. Vaultwarden boots fine
-with SSO simply non-functional until you fill in real values later.
+depend on Zitadel, which isn't deployed yet either. Vaultwarden deploys with
+SSO disabled while they're empty, and enables it once you fill in real values.
 
 ## Bootstrap the control-server
 
@@ -104,12 +104,21 @@ Visit `https://<zitadel_domain>` and sign in with `zitadel_admin_email` /
 `zitadel_admin_password` (see [secrets.md](secrets.md)) — Zitadel forces a
 password change on this first login.
 
+All the applications below use the authentication method **CODE**, so that
+Zitadel issues a client secret. Don't pick Zitadel's **PKCE** method: it
+doesn't issue one. The clients still use PKCE on top of their secret, this is
+enabled on their side.
+
+Zitadel is reachable from the internet, so before enabling any SSO, disable
+self-registration in its console (login settings of the instance and of your
+organization), and create accounts yourself.
+
 ## Enable Vaultwarden SSO (optional, once Zitadel is up)
 
 In Zitadel's console, create a project and an OIDC application named
-"Vaultwarden" (type Web, authentication method **CODE** — not PKCE, otherwise
-Zitadel won't issue a `client_secret`) with redirect URI
-`https://vaultwarden.<your-domain>/identity/connect/oidc-signin`, then add
+"Vaultwarden" (type Web, authentication method **CODE**) with redirect URI
+`https://<vaultwarden service name>.<your-domain>/identity/connect/oidc-signin`
+(e.g. `https://vault.<your-domain>/...`), then add
 its client id/secret as `vaultwarden_client_id` / `vaultwarden_client_secret`
 items in Vaultwarden's own vault (see [secrets.md](secrets.md)). Redeploy
 Vaultwarden to pick them up:
@@ -125,7 +134,9 @@ way (type Web, authentication method **CODE**), with redirect URI
 `https://headscale.<your-domain>/oidc/callback`. Add its client id/secret as
 `headscale_client_id` / `headscale_client_secret` in
 `group_vars/control_server.yml`, set `idp_up: true` (see
-`roles/headscale/defaults/main.yml`), and redeploy the control-server:
+`roles/headscale/defaults/main.yml`), list the emails of the Zitadel accounts
+allowed to register machines in `headscale_oidc_allowed_users` (the playbook
+refuses to enable OIDC without it), and redeploy the control-server:
 
 ```bash
 just playbook-deploy-control-server

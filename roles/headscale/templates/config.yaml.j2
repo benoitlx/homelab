@@ -51,6 +51,10 @@ oidc:
   pkce:
     enabled: true
     method: S256
+  allowed_users:
+{% for user in headscale_oidc_allowed_users %}
+    - '{{ user }}'
+{% endfor %}
 {% endif %}
 
 unix_socket: /var/run/headscale/headscale.sock

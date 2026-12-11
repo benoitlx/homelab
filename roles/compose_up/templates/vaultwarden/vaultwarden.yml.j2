@@ -14,6 +14,9 @@ services:
     environment:
       DOMAIN: "https://{{ item.name }}.{{ public_base_domain }}"
       SIGNUPS_ALLOWED: false
+{# Vaultwarden refuses to start with SSO_ENABLED and an empty client id, which
+   is the case during bootstrap, before Zitadel exists: keep SSO off until then. #}
+{% if vaultwarden_client_id | default('') | length > 0 %}
       SSO_ENABLED: true
       SSO_SIGNUPS_MATCH_EMAIL: true
       SSO_ALLOW_UNKNOWN_EMAIL_VERIFICATION: false
@@ -22,6 +25,7 @@ services:
       SSO_CLIENT_ID: "{{ vaultwarden_client_id }}"
       SSO_CLIENT_SECRET: "{{ vaultwarden_client_secret }}"
       SSO_AUTHORITY: "https://{{ zitadel_domain }}"
+{% endif %}
     restart: unless-stopped
     network_mode: service:ts-sidecar
     depends_on:
