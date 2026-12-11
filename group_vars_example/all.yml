@@ -22,3 +22,11 @@ zitadel_admin_password: "your-zitadel-initial-admin-password"
 
 vaultwarden_client_id: "your-vaultwarden-oidc-client-id"
 vaultwarden_client_secret: "your-vaultwarden-oidc-client-secret"
+
+# 64 hex chars, e.g. `openssl rand -hex 32`
+homarr_secret_encryption_key: "your-64-char-hex-encryption-key"
+# Random string, e.g. `openssl rand -base64 32` — must stay stable across restarts
+homarr_auth_secret: "your-homarr-auth-secret"
+
+homarr_client_id: "your-homarr-oidc-client-id"
+homarr_client_secret: "your-homarr-oidc-client-secret"
