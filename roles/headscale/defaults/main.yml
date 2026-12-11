@@ -7,3 +7,14 @@ headscale_listen_addr: "127.0.0.1:8080"
 headscale_db_path: "/var/lib/headscale/db.sqlite"
 headscale_noise_private_key_path: "/var/lib/headscale/noise_private.key"
 headscale_acl_policy_path: "/etc/headscale/acl-policy.hujson"
+
+# Emails allowed to register machines through OIDC. Must not be empty when
+# idp_up is true: Zitadel is public, so without this list anyone able to get
+# a Zitadel account could join the tailnet.
+headscale_oidc_allowed_users: []
+
+# Whether Zitadel is up and Headscale's OIDC client id/secret have been
+# generated for it. Keep false until both are true, otherwise the
+# config.yaml template's OIDC client id/secret lookups will fail.
+# Not prefixed with headscale_ because the headplane role uses it too.
+idp_up: false # noqa: var-naming[no-role-prefix]

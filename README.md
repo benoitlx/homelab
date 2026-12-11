@@ -77,6 +77,7 @@ The control-server (Headscale, Caddy, fail2ban) and the rest of the machines are
     - need to install `davfs2` and specify the good entry in `/etc/fstab`
 - [ ] update json-schema with the `no_backup` option
 - [ ] better explain the backup process in the readme
+- [ ] Update figure
 
 ## Acknowledgements and Inspirations
 

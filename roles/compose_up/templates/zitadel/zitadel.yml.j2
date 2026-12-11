@@ -1,0 +1,66 @@
+include:
+  - ts-service.yml
+{% if not item.public and (item.headscale_node | default(true)) and (item.tls | default(true)) %}
+  - caddy-sidecar.yml
+{% endif %}
+
+services:
+  postgres:
+    container_name: zitadel-db
+    image: postgres:17-alpine
+    pull_policy: always
+    volumes:
+      - zitadel-db-data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_PASSWORD: "{{ zitadel_postgres_password }}"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  zitadel:
+    container_name: zitadel
+    image: ghcr.io/zitadel/zitadel:v4.16.0
+    pull_policy: always
+    command: ["start-from-init", "--masterkeyFromEnv"]
+    environment:
+      ZITADEL_MASTERKEY: "{{ zitadel_masterkey }}"
+      ZITADEL_EXTERNALDOMAIN: "{{ item.name }}.{{ public_base_domain }}"
+      ZITADEL_EXTERNALPORT: 443
+      ZITADEL_EXTERNALSECURE: true
+      ZITADEL_TLS_ENABLED: false
+      ZITADEL_PORT: 8080
+      ZITADEL_DATABASE_POSTGRES_HOST: postgres
+      ZITADEL_DATABASE_POSTGRES_PORT: 5432
+      ZITADEL_DATABASE_POSTGRES_ADMIN_USERNAME: postgres
+      ZITADEL_DATABASE_POSTGRES_ADMIN_PASSWORD: "{{ zitadel_postgres_password }}"
+      ZITADEL_DATABASE_POSTGRES_USER_USERNAME: zitadel
+      ZITADEL_DATABASE_POSTGRES_USER_PASSWORD: "{{ zitadel_db_password }}"
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_EMAIL_ADDRESS: "{{ zitadel_admin_email }}"
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD: "{{ zitadel_admin_password }}"
+      # Login V2 ships as a separate Next.js container, routed by path
+      # (/ui/v2/login) — this repo's Caddy sidecar only forwards to a single
+      # port per service, so keep the classic UI bundled in this container.
+      ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED: false
+    restart: unless-stopped
+    network_mode: service:ts-sidecar
+    depends_on:
+      ts-sidecar:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/app/zitadel", "ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  zitadel-db-data:
+    # Named volume, not a /home/ansible bind mount: Postgres's image runs as
+    # a non-root uid, and Docker only aligns ownership automatically for
+    # named volumes, not host-directory bind mounts.

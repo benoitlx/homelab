@@ -21,6 +21,10 @@ Fill in the values that don't depend on any infra existing yet:
 
 Leave `headscale_api_key` empty for now because it doesn't exist yet.
 
+Also leave `vaultwarden_client_id` / `vaultwarden_client_secret` empty — they
+depend on Zitadel, which isn't deployed yet either. Vaultwarden deploys with
+SSO disabled while they're empty, and enables it once you fill in real values.
+
 ## Bootstrap the control-server
 
 ```bash
@@ -91,4 +95,81 @@ just playbook-deploy-services
 ```
 
 No flags, no extra-vars, every `rbw` lookup now resolves against Vaultwarden,
-including the rest of `pi4`'s services and every other host.
+including the rest of `pi4`'s services and every other host. This is what
+deploys Zitadel.
+
+## Log into Zitadel (once it's deployed)
+
+Visit `https://<zitadel_domain>` and sign in with `zitadel_admin_email` /
+`zitadel_admin_password` (see [secrets.md](secrets.md)) — Zitadel forces a
+password change on this first login.
+
+All the applications below use the authentication method **CODE**, so that
+Zitadel issues a client secret. Don't pick Zitadel's **PKCE** method: it
+doesn't issue one. The clients still use PKCE on top of their secret, this is
+enabled on their side.
+
+Zitadel is reachable from the internet, so before enabling any SSO, disable
+self-registration in its console (login settings of the instance and of your
+organization), and create accounts yourself.
+
+## Enable Vaultwarden SSO (optional, once Zitadel is up)
+
+In Zitadel's console, create a project and an OIDC application named
+"Vaultwarden" (type Web, authentication method **CODE**) with redirect URI
+`https://<vaultwarden service name>.<your-domain>/identity/connect/oidc-signin`
+(e.g. `https://vault.<your-domain>/...`), then add
+its client id/secret as `vaultwarden_client_id` / `vaultwarden_client_secret`
+items in Vaultwarden's own vault (see [secrets.md](secrets.md)). Redeploy
+Vaultwarden to pick them up:
+
+```bash
+just playbook-deploy-services --limit pi4 -e compose_up_only=vault
+```
+
+## Enable Headscale and Headplane SSO (optional, once Zitadel is up)
+
+Headscale and Headplane share **one** OIDC application: Headplane matches its
+users with Headscale's through the ID the identity provider gives them, which
+must therefore come from the same client (see
+[Headplane's SSO docs](https://headplane.net/features/sso)).
+
+In Zitadel's console, create an OIDC application named "Headscale" (type Web,
+authentication method **CODE**, "Use new Login UI" unchecked) with both
+redirect URIs:
+
+- `https://headscale.<your-domain>/oidc/callback`
+- `https://headplane.<your-domain>/admin/oidc/callback`
+
+Then, in `group_vars/control_server.yml`:
+
+- add its client id/secret as `headscale_client_id` / `headscale_client_secret`
+  (Headplane reuses them, see `roles/headplane/defaults/main.yml`);
+- set `idp_up: true`, which enables OIDC for both;
+- list the emails of the Zitadel accounts allowed to register machines in
+  `headscale_oidc_allowed_users` (the playbook refuses to enable OIDC without
+  it).
+
+Redeploy the control-server:
+
+```bash
+just playbook-deploy-control-server
+```
+
+To check that a new user can join the tailnet, register a throwaway node from
+a container (`--network=host` because rootless podman may have no outbound
+network otherwise, `--port=0` to avoid clashing with the host's tailscaled):
+
+```bash
+podman run --rm -it --network=host docker.io/tailscale/tailscale:latest sh -c '
+  tailscaled --tun=userspace-networking --state=mem: --port=0 --socket=/tmp/ts.sock >/dev/null 2>&1 &
+  sleep 3
+  tailscale --socket=/tmp/ts.sock up --login-server=https://headscale.<your-domain> --hostname=ts-test
+  sh'
+```
+
+Open the printed URL in a private window and sign in with an allowed account,
+then try again with an account that isn't in the list: Headscale must refuse
+it. Afterwards, remove the node with
+`sudo headscale nodes delete --identifier <id>` (see
+`sudo headscale nodes list`).

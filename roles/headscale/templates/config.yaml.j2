@@ -43,6 +43,20 @@ policy:
   mode: file
   path: {{ headscale_acl_policy_path }}
 
+{% if idp_up %}
+oidc:
+  issuer: 'https://{{ zitadel_domain }}'
+  client_id: '{{ headscale_client_id }}'
+  client_secret: '{{ headscale_client_secret }}'
+  pkce:
+    enabled: true
+    method: S256
+  allowed_users:
+{% for user in headscale_oidc_allowed_users %}
+    - '{{ user }}'
+{% endfor %}
+{% endif %}
+
 unix_socket: /var/run/headscale/headscale.sock
 unix_socket_permission: "0770"
 

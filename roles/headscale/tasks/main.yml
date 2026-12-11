@@ -20,7 +20,18 @@
     mode: '640'
   notify: Restart headscale
 
+- name: Refuse to enable OIDC without an allow-list of users
+  ansible.builtin.assert:
+    that: headscale_oidc_allowed_users | length > 0
+    fail_msg: >-
+      idp_up is true but headscale_oidc_allowed_users is empty: anyone with a
+      Zitadel account could register a machine. List the allowed emails in
+      group_vars/control_server.yml.
+    quiet: true
+  when: idp_up
+
 - name: Copy headscale config
+  diff: false # the rendered file contains secrets
   ansible.builtin.template:
     src: templates/config.yaml.j2
     dest: /etc/headscale/config.yaml

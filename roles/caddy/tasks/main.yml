@@ -77,6 +77,7 @@
     loop_var: target_host
 
 - name: Copy Caddyfile
+  diff: false # the rendered file contains secrets
   ansible.builtin.template:
     src: templates/Caddyfile.j2
     dest: /etc/caddy/Caddyfile

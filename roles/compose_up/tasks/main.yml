@@ -12,6 +12,18 @@
     label: "{{ item.name }}"
   when: compose_up_only is not defined or item.name == compose_up_only
 
+- name: Check that Zitadel's masterkey is exactly 32 characters
+  ansible.builtin.assert:
+    that: zitadel_masterkey | length == 32
+    fail_msg: >-
+      zitadel_masterkey must be exactly 32 characters long. It encrypts
+      Zitadel's data and can't be changed afterwards, so fix it before the
+      first deployment.
+    quiet: true
+  when: >-
+    compose_up_services_normalized | default([], true)
+    | selectattr('file', 'equalto', 'zitadel') | list | length > 0
+
 - name: Create Compose Directories
   ansible.builtin.file:
     path: /home/ansible/{{ item.file }}/
@@ -64,6 +76,7 @@
   when: not caddy_item.public and caddy_item.headscale_node and caddy_item.tls
 
 - name: Copy docker compose files (services without a Headscale node)
+  diff: false # the rendered file contains secrets
   ansible.builtin.template:
     src: templates/{{ item.file }}/{{ item.file }}.yml.j2
     dest: /home/ansible/{{ item.file }}/docker-compose.yml
