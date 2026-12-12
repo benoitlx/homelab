@@ -9,7 +9,11 @@
   hosts: control_server
   become: true
   roles:
-    - headscale
+    - role: headscale
+      vars:
+        # Headplane reads and edits headscale's config.yaml
+        headscale_config_group: headplane
+        headscale_config_mode: "0660"
 
 - name: Control Server - Caddy
   hosts: control_server

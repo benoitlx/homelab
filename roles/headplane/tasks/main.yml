@@ -6,10 +6,25 @@
     mode: '0644'
     owner: root
 
-- name: Add NodeSource repository
-  ansible.builtin.apt_repository:
-    repo: deb [signed-by=/etc/apt/keyrings/nodesource.asc] https://deb.nodesource.com/node_22.x nodistro main
+- name: Install python3-debian (needed by deb822_repository)
+  ansible.builtin.apt:
+    name: python3-debian
     state: present
+
+- name: Add NodeSource repository
+  ansible.builtin.deb822_repository:
+    name: nodesource
+    types: deb
+    uris: https://deb.nodesource.com/node_22.x
+    suites: nodistro
+    components: main
+    signed_by: /etc/apt/keyrings/nodesource.asc
+    state: present
+
+- name: Remove the old one-line NodeSource source (replaced by nodesource.sources)
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/deb_nodesource_com_node_22_x.list
+    state: absent
 
 - name: Install Node.js
   ansible.builtin.apt:
@@ -23,9 +38,16 @@
     global: true
     state: present
 
+- name: Create headplane group
+  ansible.builtin.group:
+    name: headplane
+    system: true
+    state: present
+
 - name: Create headplane user
   ansible.builtin.user:
     name: headplane
+    group: headplane
     system: true
     shell: /usr/sbin/nologin
     home: "{{ headplane_data_dir }}"
