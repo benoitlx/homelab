@@ -16,7 +16,7 @@ services:
       - "LISTEN=0.0.0.0:8080"
       - "CLIENT_ID=2c92df31-5cfd-4466-83bb-7d7096386782"
     restart: unless-stopped
-    network_mode: service:ts-sidecar
+    network_mode: service:netns
     depends_on:
       - ts-sidecar
   

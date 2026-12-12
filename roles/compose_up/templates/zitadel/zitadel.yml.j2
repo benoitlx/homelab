@@ -46,7 +46,7 @@ services:
       # port per service, so keep the classic UI bundled in this container.
       ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED: false
     restart: unless-stopped
-    network_mode: service:ts-sidecar
+    network_mode: service:netns
     depends_on:
       ts-sidecar:
         condition: service_started

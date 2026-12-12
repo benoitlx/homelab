@@ -21,7 +21,7 @@ services:
       - NET_RAW
     restart: unless-stopped
     privileged: true
-    network_mode: service:ts-sidecar
+    network_mode: service:netns
     depends_on:
       - ts-sidecar
     healthcheck:
