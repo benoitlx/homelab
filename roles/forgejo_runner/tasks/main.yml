@@ -40,7 +40,10 @@
   when: forgejo_runner_rust
 
 # Forgejo derives the runner's UUID and token from the shared secret, so
-# registering is idempotent: it creates the runner, or updates its scope
+# registering is idempotent: it creates the runner, or updates its scope.
+# The runner declares its labels itself when it starts; --keep-labels stops
+# this task from wiping them on every deployment (jobs would then wait for a
+# runner forever, until its next restart).
 - name: Declare the runner to Forgejo
   ansible.builtin.command:
     argv:
@@ -59,6 +62,7 @@
       - "{{ forgejo_runner_scope }}"
       - --secret
       - "{{ forgejo_runner_secret }}"
+      - --keep-labels
   delegate_to: "{{ forgejo_runner_forgejo_host }}"
   changed_when: false
   no_log: true # the command line holds the secret
