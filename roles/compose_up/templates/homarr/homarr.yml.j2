@@ -30,6 +30,11 @@ services:
       AUTH_OIDC_CLIENT_ID: "{{ homarr_client_id }}"
       AUTH_OIDC_CLIENT_SECRET: "{{ homarr_client_secret }}"
       AUTH_OIDC_AUTO_LOGIN: true
+      # Homarr only reads the id_token by default, and Zitadel leaves the
+      # user's name and email out of it unless "User Info inside ID Token"
+      # is ticked. Homarr then rejects the profile and silently sends you
+      # back to its login page. Read the userinfo endpoint instead.
+      AUTH_OIDC_FORCE_USERINFO: true
     restart: unless-stopped
     network_mode: service:netns
     depends_on:
