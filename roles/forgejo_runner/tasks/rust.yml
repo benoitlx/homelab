@@ -40,16 +40,18 @@
 - name: Install trunk
   when: forgejo_runner_trunk
   vars:
+    # The musl build is static: the gnu one needs a newer glibc than Debian
+    # stable's (GLIBC_2.39 not found on bookworm)
     forgejo_runner_trunk_url: >-
       https://github.com/trunk-rs/trunk/releases/download/v{{ forgejo_runner_trunk_version
-      }}/trunk-{{ ansible_facts['architecture'] }}-unknown-linux-gnu.tar.gz
-    forgejo_runner_trunk_dir: "{{ forgejo_runner_home }}/.local/lib/trunk-{{ forgejo_runner_trunk_version }}"
+      }}/trunk-{{ ansible_facts['architecture'] }}-unknown-linux-musl.tar.gz
+    forgejo_runner_trunk_dir: "{{ forgejo_runner_home }}/.local/lib/trunk-{{ forgejo_runner_trunk_version }}-musl"
   block:
     - name: Download trunk
       ansible.builtin.get_url:
         url: "{{ forgejo_runner_trunk_url }}"
         checksum: "sha256:{{ forgejo_runner_trunk_url }}.sha256"
-        dest: "/tmp/trunk-{{ forgejo_runner_trunk_version }}.tar.gz"
+        dest: "/tmp/trunk-{{ forgejo_runner_trunk_version }}-musl.tar.gz"
         mode: '644'
 
     - name: Create the trunk directory
@@ -62,7 +64,7 @@
 
     - name: Extract trunk
       ansible.builtin.unarchive:
-        src: "/tmp/trunk-{{ forgejo_runner_trunk_version }}.tar.gz"
+        src: "/tmp/trunk-{{ forgejo_runner_trunk_version }}-musl.tar.gz"
         dest: "{{ forgejo_runner_trunk_dir }}"
         remote_src: true
         owner: "{{ forgejo_runner_user }}"
