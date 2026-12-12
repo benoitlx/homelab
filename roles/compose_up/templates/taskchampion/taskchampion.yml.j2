@@ -5,7 +5,6 @@ services:
   taskchampion:
     container_name: task
     image: ghcr.io/gothenburgbitfactory/taskchampion-sync-server:0.7.1
-    pull_policy: always
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - /run/dbus:/run/dbus:ro

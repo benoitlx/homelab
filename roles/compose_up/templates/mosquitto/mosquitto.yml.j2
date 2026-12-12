@@ -1,8 +1,7 @@
 services:
   mosquitto:
     container_name: mosquitto
-    image: eclipse-mosquitto:latest
-    pull_policy: always
+    image: eclipse-mosquitto:2.1.4-alpine
     volumes:
       - /home/ansible/{{ item.file }}/config:/mosquitto
     ports:

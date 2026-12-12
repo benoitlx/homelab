@@ -4,8 +4,7 @@ include:
 services:
   ollama:
     container_name: ollama
-    image: ollama/ollama:latest
-    pull_policy: always
+    image: ollama/ollama:0.40.22
     volumes:
       - /home/ansible/{{ item.file }}/config/ollama/ollama:/root/.ollama
     tty: true
@@ -25,8 +24,7 @@ services:
 
   ollama-webui:
     container_name: ollama-webui
-    image: ghcr.io/open-webui/open-webui:main
-    pull_policy: always
+    image: ghcr.io/open-webui/open-webui:v0.14.0
     volumes:
       - /home/ansible/{{ item.file }}/config/ollama/ollama-webui:/app/backend/data
     environment: # https://docs.openwebui.com/getting-started/env-configuration#default_models
@@ -42,7 +40,7 @@ services:
       - ts-sidecar
 
   faster-whisper:
-    image: lscr.io/linuxserver/faster-whisper:gpu
+    image: lscr.io/linuxserver/faster-whisper:gpu-v3.12.0-ls84
     container_name: faster-whisper
     environment:
       - PUID=1000
@@ -66,7 +64,7 @@ services:
       - ts-sidecar
 
   piper:
-    image: lscr.io/linuxserver/piper:latest
+    image: lscr.io/linuxserver/piper:2.5.6-ls145
     container_name: piper
     environment:
       - PUID=1000

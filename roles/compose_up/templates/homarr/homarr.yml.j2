@@ -7,8 +7,7 @@ include:
 services:
   homarr:
     container_name: homarr
-    image: ghcr.io/homarr-labs/homarr:latest
-    pull_policy: always
+    image: ghcr.io/homarr-labs/homarr:v2.16.0
     volumes:
       - /home/ansible/{{ item.file }}/config:/appdata
     environment:

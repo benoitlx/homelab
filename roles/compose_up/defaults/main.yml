@@ -6,3 +6,11 @@ compose_up_headscale_user: ansible-managed
 # for the sidecar's very first registration, since restarts of an already
 # registered node don't re-consume it.
 compose_up_preauthkey_expiration_seconds: 3600
+
+# Locally built Caddy+OVH-DNS image. Its tag is a hash of the Dockerfile: when
+# Renovate bumps a base image digest there, the next run builds a new image and
+# recreates the sidecars. A fixed tag would keep the first build forever.
+compose_up_caddy_image_name: homelab/caddy-ovh
+compose_up_caddy_image_tag: >-
+  {{ (lookup('ansible.builtin.file', role_path + '/templates/caddy-sidecar/Dockerfile')
+      | hash('sha256'))[:12] }}

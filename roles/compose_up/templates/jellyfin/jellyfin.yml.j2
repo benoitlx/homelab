@@ -4,8 +4,7 @@
 services:
   jellyfin:
     container_name: jellyfin
-    image: jellyfin/jellyfin 
-    pull_policy: always
+    image: jellyfin/jellyfin:10.11.11
     volumes:
       - /home/ansible/jellyfin/config:/config
       - /home/bleroux/Videos/shows:/data/tvshows:rw

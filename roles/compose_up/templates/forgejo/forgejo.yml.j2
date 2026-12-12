@@ -9,8 +9,7 @@ services:
     container_name: forgejo
     # Major version tag: gets patch releases only. Read the release notes
     # (https://codeberg.org/forgejo/forgejo/releases) before bumping it.
-    image: codeberg.org/forgejo/forgejo:17
-    pull_policy: always
+    image: codeberg.org/forgejo/forgejo:17.0.3
     volumes:
       # Repositories, the SQLite database, app.ini and the SSH host keys
       - /home/ansible/{{ item.file }}/config:/data

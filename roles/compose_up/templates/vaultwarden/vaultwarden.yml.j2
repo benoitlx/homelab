@@ -7,8 +7,7 @@ include:
 services:
   vaultwarden:
     container_name: vaultwarden
-    image: vaultwarden/server:latest
-    pull_policy: always
+    image: vaultwarden/server:1.37.5
     volumes:
       - /home/ansible/{{ item.file }}/config:/data
     environment:

@@ -20,10 +20,10 @@
     group: root
     mode: '644'
 
-- name: Build the Caddy+OVH-DNS image (builds once, cached by Docker afterwards)
+- name: Build the Caddy+OVH-DNS image (once per Dockerfile version)
   community.docker.docker_image:
-    name: homelab/caddy-ovh
-    tag: latest
+    name: "{{ compose_up_caddy_image_name }}"
+    tag: "{{ compose_up_caddy_image_tag }}"
     source: build
     build:
       path: /home/ansible/.caddy-ovh-build

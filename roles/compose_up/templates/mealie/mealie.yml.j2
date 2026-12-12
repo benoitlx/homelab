@@ -4,8 +4,7 @@ include:
 services:
   mealie:
     container_name: mealie
-    image: ghcr.io/mealie-recipes/mealie:latest
-    pull_policy: always
+    image: ghcr.io/mealie-recipes/mealie:v3.32.0
     volumes:
       - /home/ansible/{{ item.file }}/config:/app/data/
     environment:
