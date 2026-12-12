@@ -18,7 +18,7 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       
       - name: Setup just
-        uses: taiki-e/install-action@b6ef0147e745537dc9052281bd393418059180c2 # just
+        uses: taiki-e/install-action@a86ccf9e67438f66f1f6ec60049da2d5d104dff3 # just
 
       - name: Create virtual environment and install dependencies
         run: |
