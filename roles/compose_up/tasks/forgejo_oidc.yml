@@ -13,10 +13,12 @@
 
 - name: Create or update the Zitadel authentication source
   vars:
-    # Columns are tab-separated: ID, Name, Type, Enabled
+    # Columns are tab-separated: ID, Name, Type, Enabled. split() without an
+    # argument splits on whitespace: '\t' given as an argument reaches it
+    # as a literal backslash and a "t", so nothing was split
     compose_up_forgejo_auth_id: >-
       {{ compose_up_forgejo_auth_list.stdout_lines
-         | select('match', '^[0-9]+\tZitadel\t') | map('split', '\t') | map('first')
+         | select('match', '^[0-9]+\tZitadel\t') | map('split') | map('first')
          | first | default('') }}
   ansible.builtin.command:
     argv: >-
