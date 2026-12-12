@@ -7,8 +7,7 @@ include:
 services:
   postgres:
     container_name: zitadel-db
-    image: postgres:17-alpine
-    pull_policy: always
+    image: postgres:17.12-alpine
     volumes:
       - zitadel-db-data:/var/lib/postgresql/data
     environment:
@@ -24,7 +23,6 @@ services:
   zitadel:
     container_name: zitadel
     image: ghcr.io/zitadel/zitadel:v4.16.0
-    pull_policy: always
     command: ["start-from-init", "--masterkeyFromEnv"]
     environment:
       ZITADEL_MASTERKEY: "{{ zitadel_masterkey }}"

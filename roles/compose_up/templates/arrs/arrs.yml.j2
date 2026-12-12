@@ -4,8 +4,7 @@ include:
 services:
   prowlarr:
     container_name: prowlarr
-    image: lscr.io/linuxserver/prowlarr:latest
-    pull_policy: always
+    image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls172
     volumes:
       - /home/ansible/{{ item.file }}/config/prowlarr:/config
     environment:
@@ -19,8 +18,7 @@ services:
 
   radarr:
     container_name: radarr
-    image: lscr.io/linuxserver/radarr:latest
-    pull_policy: always
+    image: lscr.io/linuxserver/radarr:7.0.3.10918-ls330
     volumes:
       - /home/ansible/{{ item.file }}/config/radarr:/config
       - /home/bleroux/Videos/movies:/movies
@@ -36,8 +34,7 @@ services:
 
   sonarr:
     container_name: sonarr
-    image: lscr.io/linuxserver/sonarr:latest
-    pull_policy: always
+    image: lscr.io/linuxserver/sonarr:4.0.20.3014-ls8
     volumes:
       - /home/ansible/{{ item.file }}/config/sonarr:/config
       - /home/bleroux/Videos/shows:/tv
@@ -53,8 +50,7 @@ services:
 
   qbittorrent:
     container_name: qbittorrent
-    image: lscr.io/linuxserver/qbittorrent:latest
-    pull_policy: always
+    image: lscr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls492
     volumes:
       - /home/ansible/{{ item.file }}/config/qbittorrent:/config
       - /home/bleroux/downloads:/downloads # optional

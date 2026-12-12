@@ -4,8 +4,7 @@ include:
 services:
   jellyseerr:
     container_name: jellyseerr
-    image: fallenbagel/jellyseerr:latest
-    pull_policy: always
+    image: fallenbagel/jellyseerr:2.7.3
     volumes:
       - /home/ansible/{{ item.file }}/config:/app/config
     environment:

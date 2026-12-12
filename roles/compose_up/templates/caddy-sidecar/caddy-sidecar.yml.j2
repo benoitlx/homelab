@@ -1,6 +1,6 @@
 services:
   caddy-sidecar:
-    image: homelab/caddy-ovh:latest
+    image: "{{ compose_up_caddy_image_name }}:{{ compose_up_caddy_image_tag }}"
     container_name: "{{ item.name }}-caddy"
     network_mode: service:netns
     volumes:

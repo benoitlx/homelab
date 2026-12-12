@@ -10,10 +10,42 @@
   "timezone": "Europe/Paris",
   "osvVulnerabilityAlerts": true,
   "labels": ["dependencies", "{{updateType}}"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Container images in the Jinja compose templates, which the docker-compose manager can't parse",
+      "managerFilePatterns": ["/^roles/compose_up/templates/.+\\.yml\\.j2$/"],
+      "matchStrings": [
+        "image:\\s*(?<depName>[a-z0-9][a-z0-9._/-]*):(?<currentValue>[A-Za-z0-9._-]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\\s*$"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
   "packageRules": [
     {
       "matchPackageNames": ["ansible-lint", "ansible-cmdb"],
       "addLabels": ["development"]
+    },
+    {
+      "description": "Tags are enough in the compose templates: digest pins would bring a PR for every image rebuild",
+      "matchManagers": ["custom.regex"],
+      "pinDigests": false
+    },
+    {
+      "description": "Linuxserver tags: <version>-ls<build>, prefixed with gpu-v for the GPU images",
+      "matchPackageNames": ["lscr.io/linuxserver/**"],
+      "versioning": "regex:^(?<compatibility>gpu-v)?(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.(?<build>\\d+))?(?:_v[\\d.]+)?-ls(?<revision>\\d+)$"
+    },
+    {
+      "description": "VOICEVOX's GPU tags: nvidia-<version>",
+      "matchPackageNames": ["voicevox/voicevox_engine"],
+      "versioning": "regex:^(?<compatibility>nvidia-)(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "description": "A new Postgres major needs a dump and restore of Zitadel's database: upgrade it by hand",
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
     }
   ],
   "vulnerabilityAlerts": {
