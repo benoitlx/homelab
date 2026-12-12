@@ -1,0 +1,33 @@
+# Managed by Ansible (roles/vocab). Based on vocab's deploy/vocab-server.service,
+# but listening on every address, filtered by IPAddressAllow below.
+[Unit]
+Description=vocab: sync server and web client
+After=network-online.target
+Wants=network-online.target
+# Installed by the first CI deployment: until then, starting is skipped
+ConditionPathExists={{ vocab_prefix }}/bin/vocab-server
+
+[Service]
+# User created on the fly by systemd; the database lives in /var/lib/vocab-server
+DynamicUser=yes
+StateDirectory=vocab-server
+EnvironmentFile=/etc/vocab-server.env
+ExecStart={{ vocab_prefix }}/bin/vocab-server --db /var/lib/vocab-server/vocab.db --bind [::]:{{ vocab_port }} --web {{ vocab_prefix }}/web
+Restart=on-failure
+RestartSec=5
+
+# Only localhost and the tailnet may connect; the LAN can't
+IPAddressDeny=any
+IPAddressAllow={{ vocab_allowed_ips | join(' ') }}
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,58 @@
+---
+- name: Check the sync token
+  ansible.builtin.assert:
+    that: vocab_sync_token | length >= 16
+    fail_msg: >-
+      vocab_sync_token is missing or too short: create it in Vaultwarden
+      (`openssl rand -base64 24`, see docs/secrets.md).
+    quiet: true
+
+- name: Check that the deploy user exists
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ vocab_deploy_user }}"
+
+- name: Create the install directory, owned by the deploy user
+  ansible.builtin.file:
+    path: "{{ vocab_prefix }}"
+    state: directory
+    owner: "{{ vocab_deploy_user }}"
+    group: "{{ vocab_deploy_user }}"
+    mode: '755'
+
+- name: Copy the environment file holding the sync token
+  diff: false # the rendered file contains the token
+  ansible.builtin.template:
+    src: templates/vocab-server.env.j2
+    dest: /etc/vocab-server.env
+    owner: root
+    group: root
+    mode: '600'
+  notify: Restart vocab-server
+
+- name: Copy the vocab-server service
+  ansible.builtin.template:
+    src: templates/vocab-server.service.j2
+    dest: /etc/systemd/system/vocab-server.service
+    owner: root
+    group: root
+    mode: '644'
+  notify: Restart vocab-server
+
+- name: Let the deploy user restart vocab-server, and nothing else
+  ansible.builtin.template:
+    src: templates/sudoers.j2
+    dest: /etc/sudoers.d/vocab-deploy
+    owner: root
+    group: root
+    mode: '440'
+    validate: visudo -cf %s
+
+# Until the first CI deployment installs the binary, the unit's
+# ConditionPathExists skips the start without failing
+- name: Enable and start vocab-server
+  ansible.builtin.systemd_service:
+    name: vocab-server
+    enabled: true
+    state: started
+    daemon_reload: true

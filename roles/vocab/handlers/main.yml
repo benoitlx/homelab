@@ -1,0 +1,6 @@
+---
+- name: Restart vocab-server
+  ansible.builtin.systemd_service:
+    name: vocab-server
+    state: restarted
+    daemon_reload: true
