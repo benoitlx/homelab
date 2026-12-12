@@ -1,6 +1,6 @@
 ---
 # renovate: datasource=forgejo-releases depName=forgejo/runner registryUrl=https://code.forgejo.org
-forgejo_runner_version: "12.13.3"
+forgejo_runner_version: "13.3.0"
 forgejo_runner_arch: "{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'amd64' }}"
 
 # System user running the runner and, in host mode, the jobs themselves
