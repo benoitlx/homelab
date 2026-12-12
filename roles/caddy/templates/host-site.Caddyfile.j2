@@ -1,0 +1,10 @@
+{{ site.name }}.{{ public_base_domain }} {
+{% if site.tailnet_only | default(true) %}
+    # Tailnet only: the DNS record points to this host's tailnet IP, and
+    # connections from anywhere else are dropped
+    @outside_tailnet not remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48
+    abort @outside_tailnet
+
+{% endif %}
+    reverse_proxy {{ hostvars[target_host].tailnet_name | default(target_host) }}.{{ headscale_base_domain }}:{{ site.port }}
+}

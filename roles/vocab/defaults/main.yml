@@ -1,0 +1,23 @@
+---
+# Host side of vocab's sync server (https://git.<domain>/<owner>/vocab): its
+# directory, token, systemd unit and the sudoers rule its CI deployment needs.
+# The binary and the web client are built and installed by the repository's
+# own workflow (deploy/deploy.sh), on the host-mode Forgejo runner.
+
+# User the CI jobs run as: it owns vocab_prefix and may restart the service
+vocab_deploy_user: forgejo-runner
+
+# Where deploy.sh installs bin/vocab-server and web/
+vocab_prefix: /opt/vocab
+
+# Listens on every address, but systemd only lets localhost (deploy.sh's
+# health check) and the tailnet (the VPS's Caddy) connect: the LAN can't
+vocab_port: 8787
+vocab_allowed_ips:
+  - 127.0.0.0/8
+  - "::1/128"
+  - 100.64.0.0/10
+  - fd7a:115c:a1e0::/48
+
+# Token the devices sync with, from Vaultwarden (see docs/secrets.md)
+vocab_sync_token: ""

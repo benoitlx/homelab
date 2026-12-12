@@ -267,3 +267,39 @@ just playbook-deploy-services --limit pi4
 
 Actions are on by default; a repository only needs a workflow in
 `.forgejo/workflows/`. `rustup update` isn't run by the deployment.
+
+### vocab (optional)
+
+vocab's sync server runs on the host, not in a container: its own CI
+(`deploy/deploy.sh`, on the `pi:host` runner above) builds it and installs it
+in `/opt/vocab`. The `vocab` role prepares the rest: that directory, owned by
+the runner's user, `/etc/vocab-server.env` with the token, the
+`vocab-server` systemd unit, and a sudoers rule that only allows
+`systemctl restart vocab-server`. The service listens on port 8787 on every
+address, but systemd only accepts localhost and the tailnet.
+
+Create the `vocab_sync_token` item (see [secrets.md](secrets.md)), then in
+`inventory/host_vars/<host>.yml`:
+
+```yaml
+vocab_enabled: true
+vocab_port: 8787
+vocab_sync_token: "{{ lookup('pipe', 'rbw get --field notes vocab_sync_token') }}"
+# Proxied by the VPS's Caddy to <host>.<headscale_base_domain>:8787
+caddy_host_sites:
+  - name: vocab
+    port: "{{ vocab_port }}"
+    tailnet_only: true
+```
+
+Deploy both playbooks, and add a DNS A record `vocab.<your-domain>` pointing
+to the VPS's tailnet IP (like Headplane's):
+
+```bash
+just playbook-deploy-services --limit pi4
+just playbook-deploy-control-server
+```
+
+Until the first CI run installs the binary, the service stays stopped without
+failing. Then push to vocab's `main`, or use "Run workflow" in its Actions tab.
+The database is `/var/lib/vocab-server/vocab.db`: that's the file to back up.

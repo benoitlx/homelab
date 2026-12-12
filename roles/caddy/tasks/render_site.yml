@@ -8,3 +8,19 @@
     mode: '440'
   loop: "{{ hostvars[target_host].services | default([]) | selectattr('public', 'defined') | selectattr('public', 'equalto', true) }}"
   notify: Reload caddy
+
+# Services running directly on the host rather than in a container with its
+# own tailnet node: proxied to the host's tailnet name (caddy_host_sites in its
+# host_vars)
+- name: Render host services Caddyfile for {{ target_host }}
+  ansible.builtin.template:
+    src: templates/host-site.Caddyfile.j2
+    dest: "/etc/caddy/sites/{{ site.name }}.Caddyfile"
+    owner: root
+    group: caddy
+    mode: '440'
+  loop: "{{ hostvars[target_host].caddy_host_sites | default([]) }}"
+  loop_control:
+    loop_var: site
+    label: "{{ site.name }}"
+  notify: Reload caddy

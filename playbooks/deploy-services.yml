@@ -40,6 +40,10 @@
     - role: forgejo_runner
       tags: [needs-secrets]
       when: forgejo_runner_enabled | default(false)
+    # After forgejo_runner: the deploy user is the runner's
+    - role: vocab
+      tags: [needs-secrets]
+      when: vocab_enabled | default(false)
 
 - name: Network
   hosts: dnsmasq_servers
