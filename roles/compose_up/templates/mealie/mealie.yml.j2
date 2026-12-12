@@ -14,7 +14,7 @@ services:
       PUID: 1000
       PGID: 1000
       TZ: Europe/Paris
-      BASE_URL: https://mealie.taild069bb.ts.net
+      BASE_URL: "https://{{ item.name }}.{{ public_base_domain }}"
     deploy:
       resources:
         limits:

@@ -1,4 +1,6 @@
 server:
+  # Only reachable through Caddy, which restricts it to the tailnet
+  host: "127.0.0.1"
   port: {{ headplane_port }}
   cookie_secret: {{ headplane_cookie_secret }}
   base_url: "https://{{ caddy_headplane_domain }}"

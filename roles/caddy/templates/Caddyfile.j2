@@ -1,31 +1,26 @@
 {
     acme_dns ovh {
         endpoint {{ caddy_ovh_endpoint }}
-        application_key {{ caddy_ovh_application_key }}
-        application_secret {{ caddy_ovh_application_secret }}
-        consumer_key {{ caddy_ovh_consumer_key }}
+        application_key {env.OVH_APPLICATION_KEY}
+        application_secret {env.OVH_APPLICATION_SECRET}
+        consumer_key {env.OVH_CONSUMER_KEY}
     }
 }
 
 import sites/*.Caddyfile
 
-http://{{ caddy_headscale_domain }} {
-    handle /generate_204 {
-        respond 204
-    }
-
-    handle * {
-        redir https://{host}{uri}
-    }
-}
-
+# Caddy redirects HTTP to HTTPS on its own (308, permanent). Caddy already
+# sends X-Forwarded-For/Proto/Host.
 {{ caddy_headscale_domain }} {
-    reverse_proxy localhost:{{ caddy_headscale_backend_port }} {
-        header_up True-Client-IP {remote_host}
-        header_up X-Real-IP {remote_host}
-    }
+    reverse_proxy localhost:{{ caddy_headscale_backend_port }}
 }
 
+# Headplane is only for the tailnet: its DNS record points to this host's
+# tailnet IP, and connections from anywhere else are dropped. The certificate
+# still works, since it's obtained through the OVH DNS challenge.
 {{ caddy_headplane_domain }} {
+    @outside_tailnet not remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48
+    abort @outside_tailnet
+
     reverse_proxy localhost:{{ caddy_headplane_backend_port }}
 }

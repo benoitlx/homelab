@@ -66,9 +66,9 @@
   ansible.builtin.file:
     path: /etc/caddy/sites
     state: directory
-    owner: caddy
+    owner: root
     group: caddy
-    mode: '755'
+    mode: '750'
 
 - name: Render per-service Caddyfiles
   ansible.builtin.include_tasks: render_site.yml
@@ -76,14 +76,24 @@
   loop_control:
     loop_var: target_host
 
-- name: Copy Caddyfile
+- name: Copy the environment file holding the OVH keys
   diff: false # the rendered file contains secrets
+  ansible.builtin.template:
+    src: templates/caddy.env.j2
+    dest: /etc/caddy/caddy.env
+    owner: root
+    group: root
+    mode: '600'
+  notify: Restart caddy # environment variables are only read at start
+
+- name: Copy Caddyfile
   ansible.builtin.template:
     src: templates/Caddyfile.j2
     dest: /etc/caddy/Caddyfile
-    owner: caddy
+    # Read-only for Caddy: root owns it, so the caddy user can't change it
+    owner: root
     group: caddy
-    mode: '400'
+    mode: '440'
   notify: Reload caddy
 
 - name: Install the caddy systemd unit

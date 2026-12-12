@@ -3,8 +3,8 @@
   ansible.builtin.template:
     src: templates/site.Caddyfile.j2
     dest: "/etc/caddy/sites/{{ item.name }}.Caddyfile"
-    owner: caddy
+    owner: root
     group: caddy
-    mode: '400'
+    mode: '440'
   loop: "{{ hostvars[target_host].services | default([]) | selectattr('public', 'defined') | selectattr('public', 'equalto', true) }}"
   notify: Reload caddy
