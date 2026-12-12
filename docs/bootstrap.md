@@ -141,7 +141,7 @@ redirect URIs:
 - `https://headscale.<your-domain>/oidc/callback`
 - `https://headplane.<your-domain>/admin/oidc/callback`
 
-Then, in `group_vars/control_server.yml`:
+Then, in `inventory/group_vars/control_server.yml`:
 
 - add its client id/secret as `headscale_client_id` / `headscale_client_secret`
   (Headplane reuses them, see `roles/headplane/defaults/main.yml`);
@@ -180,7 +180,7 @@ Same idea for Homarr: create an OIDC application named "Homarr" (type Web,
 authentication method **CODE**), redirect URI
 `https://dash.<your-domain>/api/auth/callback/oidc`. Add its client
 id/secret as `homarr_client_id` / `homarr_client_secret` in
-`group_vars/all.yml`, then redeploy:
+`inventory/group_vars/all.yml`, then redeploy:
 
 ```bash
 just playbook-deploy-services --limit pi4 -e compose_up_only=dash
@@ -189,7 +189,7 @@ just playbook-deploy-services --limit pi4 -e compose_up_only=dash
 ## Set up Forgejo (optional)
 
 Forgejo is a private Git forge, reachable on the tailnet only. Declare it in
-`host_vars/<host>.yml`:
+`inventory/host_vars/<host>.yml`:
 
 ```yaml
   - name: git

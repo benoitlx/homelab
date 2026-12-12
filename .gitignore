@@ -1,6 +1,11 @@
 .venv
 
-# Avoid leaking hosts details and variables (maybe secrets!) to GitHub
+# Private inventory (hosts, group_vars, host_vars): a separate private
+# repository cloned here, never pushed to GitHub. See the README.
+inventory/
+
+# Avoid leaking hosts details and variables (maybe secrets!) to GitHub, in
+# case they're created at the repository root by mistake
 hosts
 hosts.*
 !hosts.example

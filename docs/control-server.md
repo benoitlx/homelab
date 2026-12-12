@@ -14,7 +14,7 @@ Deployed via `playbooks/deploy-control-server.yml`. See [bootstrap.md](bootstrap
 ansible-playbook playbooks/deploy-control-server.yml
 ```
 
-Real values (domain, IP, SSH port) are in `group_vars/control_server.yml` which is gitignored.
+Real values (domain, IP, SSH port) are in `inventory/group_vars/control_server.yml` which lives in the private inventory repository (see the README).
 Copy [`group_vars_example/control_server.yml`](../group_vars_example/control_server.yml) as a starting point and fill in your values.
 
 ---

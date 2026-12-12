@@ -1,7 +1,7 @@
 venv := ".venv"
 venv_path := absolute_path(venv)
 venv_bin := venv_path / "bin"
-inventory := "hosts"
+inventory := "inventory/hosts"
 
 export VIRTUAL_ENV := absolute_path(venv_path)
 export PATH := venv_bin + ":" + env_var('PATH')
@@ -11,7 +11,11 @@ default:
     @just --list --justfile {{justfile()}}
 
 [private]
-run_playbook playbook *ARGS:
+check-inventory:
+    @test -f {{inventory}} || { echo "{{inventory}} is missing: clone the private inventory repository into inventory/ (see the README)" >&2; exit 1; }
+
+[private]
+run_playbook playbook *ARGS: check-inventory
     {{venv_bin}}/ansible-playbook --inventory {{inventory}} {{playbook}} {{ARGS}}
 
 
@@ -63,7 +67,7 @@ check-secrets:
     set -euo pipefail
     rbw unlock
     rbw sync
-    names=$(grep -rhoE "rbw get --field notes [A-Za-z0-9_-]+" group_vars host_vars playbooks roles | awk '{print $NF}' | sort -u)
+    names=$(grep -rhoE "rbw get --field notes [A-Za-z0-9_-]+" inventory/group_vars inventory/host_vars playbooks roles | awk '{print $NF}' | sort -u)
     missing=0
     for name in $names; do
         if [[ -n "$(rbw get --field notes "$name" 2>/dev/null)" ]]; then
