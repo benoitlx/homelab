@@ -1,0 +1,45 @@
+---
+# renovate: datasource=forgejo-releases depName=forgejo/runner registryUrl=https://code.forgejo.org
+forgejo_runner_version: "12.13.3"
+forgejo_runner_arch: "{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'amd64' }}"
+
+# System user running the runner and, in host mode, the jobs themselves
+forgejo_runner_user: forgejo-runner
+forgejo_runner_home: /var/lib/forgejo-runner
+forgejo_runner_config_dir: /etc/forgejo-runner
+
+# Runner name shown in Forgejo, and owner it is registered to: an owner
+# (user or organisation) limits the runner to that owner's repositories.
+# Empty means an instance-wide runner, usable by every repository.
+forgejo_runner_name: "{{ inventory_hostname }}"
+forgejo_runner_scope: ""
+
+# Labels the runner declares to Forgejo. A workflow's `runs-on` picks a
+# label. `:host` runs the job directly on this machine as
+# forgejo_runner_user; `:docker://<image>` runs it in a container.
+forgejo_runner_labels:
+  - "{{ inventory_hostname }}:host"
+forgejo_runner_capacity: 1
+
+# Docker labels need access to the Docker socket, which makes
+# forgejo_runner_user root in all but name
+forgejo_runner_docker: "{{ forgejo_runner_labels | select('search', ':docker://') | list | length > 0 }}"
+
+# Inventory host where the Forgejo container runs: the runner is declared
+# there with `forgejo-cli actions register`
+forgejo_runner_forgejo_host: "{{ inventory_hostname }}"
+forgejo_runner_instance_url: >-
+  https://{{ (hostvars[forgejo_runner_forgejo_host].services
+              | selectattr('file', 'defined') | selectattr('file', 'equalto', 'forgejo')
+              | first).name }}.{{ public_base_domain }}
+
+# Tools for host-mode jobs, installed for forgejo_runner_user
+forgejo_runner_apt_packages:
+  - git
+  - curl
+  - nodejs # JavaScript actions (actions/checkout…) run with the host's node
+forgejo_runner_rust: false
+forgejo_runner_rust_targets: []
+forgejo_runner_trunk: false
+# renovate: datasource=github-releases depName=trunk-rs/trunk
+forgejo_runner_trunk_version: "0.22.2"

@@ -1,0 +1,18 @@
+[Unit]
+Description=Forgejo Actions runner
+Documentation=https://forgejo.org/docs/latest/admin/actions/runner-installation/
+After=network-online.target{{ ' docker.service' if forgejo_runner_docker }}
+Wants=network-online.target
+
+[Service]
+User={{ forgejo_runner_user }}
+WorkingDirectory={{ forgejo_runner_home }}
+ExecStart=/usr/local/bin/forgejo-runner daemon --config {{ forgejo_runner_config_dir }}/config.yml
+Restart=on-failure
+RestartSec=10
+# A bit more than runner.shutdown_timeout, which lets running jobs finish
+TimeoutStopSec=35min
+KillMode=mixed
+
+[Install]
+WantedBy=multi-user.target
