@@ -1,0 +1,44 @@
+include:
+  - ts-service.yml
+{% if not item.public and (item.headscale_node | default(true)) and (item.tls | default(true)) %}
+  - caddy-sidecar.yml
+{% endif %}
+
+services:
+  forgejo:
+    container_name: forgejo
+    # Major version tag: gets patch releases only. Read the release notes
+    # (https://codeberg.org/forgejo/forgejo/releases) before bumping it.
+    image: codeberg.org/forgejo/forgejo:17
+    pull_policy: always
+    volumes:
+      # Repositories, the SQLite database, app.ini and the SSH host keys
+      - /home/ansible/{{ item.file }}/config:/data
+    environment:
+      USER_UID: 1000
+      USER_GID: 1000
+      FORGEJO__database__DB_TYPE: sqlite3
+      # Skips the web installer: without this, the first visitor configures
+      # the instance. The admin account is created with the CLI instead
+      # (see docs/bootstrap.md).
+      FORGEJO__security__INSTALL_LOCK: true
+      # Forgejo leaves it empty when the installer is skipped. It encrypts
+      # secrets stored in the database (OIDC client secret, 2FA): can't be
+      # changed later.
+      FORGEJO__security__SECRET_KEY: "{{ forgejo_secret_key }}"
+      FORGEJO__server__DOMAIN: "{{ item.name }}.{{ public_base_domain }}"
+      FORGEJO__server__ROOT_URL: "https://{{ item.name }}.{{ public_base_domain }}/"
+      FORGEJO__server__HTTP_PORT: 3000
+      # Git over SSH goes straight to this service's tailnet node, port 22
+      FORGEJO__server__SSH_DOMAIN: "{{ item.name }}.{{ public_base_domain }}"
+      FORGEJO__server__SSH_PORT: 22
+      # Accounts only come from an external source (Zitadel), never from the
+      # sign-up form
+      FORGEJO__service__DISABLE_REGISTRATION: false
+      FORGEJO__service__ALLOW_ONLY_EXTERNAL_REGISTRATION: true
+      FORGEJO__openid__ENABLE_OPENID_SIGNIN: false
+      FORGEJO__openid__ENABLE_OPENID_SIGNUP: false
+    restart: unless-stopped
+    network_mode: service:ts-sidecar
+    depends_on:
+      - ts-sidecar

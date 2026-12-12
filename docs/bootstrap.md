@@ -185,3 +185,47 @@ id/secret as `homarr_client_id` / `homarr_client_secret` in
 ```bash
 just playbook-deploy-services --limit pi4 -e compose_up_only=dash
 ```
+
+## Set up Forgejo (optional)
+
+Forgejo is a private Git forge, reachable on the tailnet only. Declare it in
+`host_vars/<host>.yml`:
+
+```yaml
+  - name: git
+    file: forgejo
+    public: false
+    tags:
+      - semi-private
+```
+
+Create the `forgejo_secret_key` item (see [secrets.md](secrets.md)), then
+deploy:
+
+```bash
+just playbook-deploy-services --limit pi4 -e compose_up_only=git
+```
+
+As for the other private services, add a DNS A record `git.<your-domain>`
+pointing to the node's tailnet IP (`sudo headscale nodes list` on the VPS).
+Then create the admin account on the host; the command prints a password that
+must be changed at first login:
+
+```bash
+docker exec -u git forgejo forgejo admin user create --admin \
+  --username <you> --email <your email> --random-password
+```
+
+To sign in with Zitadel, create an OIDC application named "Forgejo" (type Web,
+authentication method **CODE**), redirect URI
+`https://git.<your-domain>/user/oauth2/Zitadel/callback`. In Forgejo, go to
+**Site administration → Identity & access → Authentication sources**, and add
+one named `Zitadel` (the name is part of the redirect URI) of type OAuth2,
+provider OpenID Connect, with the client id/secret and the auto-discovery URL
+`https://<zitadel_domain>/.well-known/openid-configuration`. Accounts can then
+only be created by signing in with Zitadel. To use your admin account with
+Zitadel, sign in with Zitadel and choose to link it to the existing account.
+
+Git over SSH goes straight to the service's tailnet node:
+`git clone git@git.<your-domain>:<user>/<repo>.git`. Repositories, the
+database and the SSH host keys are all in `/home/ansible/forgejo/config`.
