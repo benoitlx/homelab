@@ -19,7 +19,7 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [gpu]
-    network_mode: service:ts-sidecar
+    network_mode: service:netns
     depends_on:
       - ts-sidecar
 
@@ -36,7 +36,7 @@ services:
       - OLLAMA_BASE_URLS=https://ai.taild069bb.ts.net:11434
       - DEFAULT_MODELS=llama3.2
     restart: unless-stopped
-    network_mode: service:ts-sidecar
+    network_mode: service:netns
     depends_on:
       - ollama
       - ts-sidecar
@@ -61,7 +61,7 @@ services:
               - driver: nvidia
                 count: 1
                 capabilities: [gpu]
-    network_mode: service:ts-sidecar
+    network_mode: service:netns
     depends_on:
       - ts-sidecar
 
@@ -81,6 +81,6 @@ services:
     volumes:
       - /home/ansible/{{ item.file }}/config/piper:/config
     restart: unless-stopped
-    network_mode: service:ts-sidecar
+    network_mode: service:netns
     depends_on:
       - ts-sidecar

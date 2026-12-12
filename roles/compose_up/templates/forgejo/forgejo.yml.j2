@@ -39,6 +39,6 @@ services:
       FORGEJO__openid__ENABLE_OPENID_SIGNIN: false
       FORGEJO__openid__ENABLE_OPENID_SIGNUP: false
     restart: unless-stopped
-    network_mode: service:ts-sidecar
+    network_mode: service:netns
     depends_on:
       - ts-sidecar

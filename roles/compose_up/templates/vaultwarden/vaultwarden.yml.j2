@@ -27,7 +27,7 @@ services:
       SSO_AUTHORITY: "https://{{ zitadel_domain }}"
 {% endif %}
     restart: unless-stopped
-    network_mode: service:ts-sidecar
+    network_mode: service:netns
     depends_on:
       - ts-sidecar
 

@@ -31,6 +31,6 @@ services:
       AUTH_OIDC_CLIENT_SECRET: "{{ homarr_client_secret }}"
       AUTH_OIDC_AUTO_LOGIN: true
     restart: unless-stopped
-    network_mode: service:ts-sidecar
+    network_mode: service:netns
     depends_on:
       - ts-sidecar

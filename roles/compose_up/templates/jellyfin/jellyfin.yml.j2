@@ -16,7 +16,7 @@ services:
     restart: unless-stopped
     ports:
       - 8096:8096
-    # network_mode: service:ts-sidecar
+    # network_mode: service:netns
     # depends_on:
     #   - ts-sidecar
     runtime: nvidia

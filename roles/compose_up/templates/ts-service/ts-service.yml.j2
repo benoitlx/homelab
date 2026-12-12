@@ -1,8 +1,22 @@
 services:
+  # Holds the network namespace shared by ts-sidecar, the app and its Caddy
+  # sidecar. Joining ts-sidecar's namespace directly breaks on reboot: if
+  # ts-sidecar restarts (e.g. tailscaled exits because the network isn't up
+  # yet), it gets a new namespace while the others stay attached to the old,
+  # dead one, and the service is unreachable until they're recreated. This
+  # pause container does nothing, so it never restarts and the namespace stays.
+  netns:
+    image: registry.k8s.io/pause:3.10
+    # Must be set here: a container joining another one's network namespace
+    # can't set its own hostname
+    hostname: "{{ item.name }}"
+    restart: unless-stopped
+
   ts-sidecar:
     image: tailscale/tailscale:latest
-    hostname: "{{ item.name }}"
-    # à voir: enlever le hostname
+    network_mode: service:netns
+    depends_on:
+      - netns
     environment:
       - TS_AUTHKEY={{ tailscale_authkey }}
       - TS_EXTRA_ARGS=--login-server={{ headscale_server_url }} --reset

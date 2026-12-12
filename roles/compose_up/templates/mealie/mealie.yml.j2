@@ -21,7 +21,7 @@ services:
           memory: 1000M
     privileged: true
     restart: unless-stopped
-    network_mode: service:ts-sidecar
+    network_mode: service:netns
     depends_on:
       - ts-sidecar
   

@@ -2,7 +2,7 @@ services:
   caddy-sidecar:
     image: homelab/caddy-ovh:latest
     container_name: "{{ item.name }}-caddy"
-    network_mode: service:ts-sidecar
+    network_mode: service:netns
     volumes:
       - caddy_volume:/data
       - /home/ansible/{{ item.file }}/Caddyfile:/etc/caddy/Caddyfile:ro
