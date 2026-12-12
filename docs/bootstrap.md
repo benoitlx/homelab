@@ -218,11 +218,11 @@ docker exec -u git forgejo forgejo admin user create --admin \
 
 To sign in with Zitadel, create an OIDC application named "Forgejo" (type Web,
 authentication method **CODE**), redirect URI
-`https://git.<your-domain>/user/oauth2/Zitadel/callback`. In Forgejo, go to
-**Site administration → Identity & access → Authentication sources**, and add
-one named `Zitadel` (the name is part of the redirect URI) of type OAuth2,
-provider OpenID Connect, with the client id/secret and the auto-discovery URL
-`https://<zitadel_domain>/.well-known/openid-configuration`. Accounts can then
+`https://git.<your-domain>/user/oauth2/Zitadel/callback`. Add its client
+id/secret as `forgejo_client_id` / `forgejo_client_secret` (see
+[secrets.md](secrets.md)) and redeploy: the deployment creates Forgejo's
+`Zitadel` authentication source, and keeps it up to date afterwards. Don't
+rename it in Forgejo, the name is part of the redirect URI. Accounts can then
 only be created by signing in with Zitadel. To use your admin account with
 Zitadel, sign in with Zitadel and choose to link it to the existing account.
 

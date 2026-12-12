@@ -1,0 +1,33 @@
+---
+# Creates, or updates, Forgejo's "Zitadel" authentication source through
+# Forgejo's CLI, once its container is up. The name is part of the redirect
+# URI registered in Zitadel: https://<service>.<domain>/user/oauth2/Zitadel/callback
+- name: Wait for Forgejo's CLI and list its authentication sources
+  ansible.builtin.command:
+    cmd: docker exec -u git forgejo forgejo admin auth list
+  register: compose_up_forgejo_auth_list
+  changed_when: false
+  retries: 12
+  delay: 5
+  until: compose_up_forgejo_auth_list.rc == 0
+
+- name: Create or update the Zitadel authentication source
+  vars:
+    # Columns are tab-separated: ID, Name, Type, Enabled
+    compose_up_forgejo_auth_id: >-
+      {{ compose_up_forgejo_auth_list.stdout_lines
+         | select('match', '^[0-9]+\tZitadel\t') | map('split', '\t') | map('first')
+         | first | default('') }}
+  ansible.builtin.command:
+    argv: >-
+      {{ ['docker', 'exec', '-u', 'git', 'forgejo', 'forgejo', 'admin', 'auth']
+         + (['update-oauth', '--id', compose_up_forgejo_auth_id]
+            if compose_up_forgejo_auth_id | length > 0 else ['add-oauth'])
+         + ['--name', 'Zitadel', '--provider', 'openidConnect',
+            '--key', forgejo_client_id, '--secret', forgejo_client_secret,
+            '--auto-discover-url', 'https://' + zitadel_domain + '/.well-known/openid-configuration',
+            '--scopes', 'email', '--scopes', 'profile'] }}
+  # Updating re-applies the same values on every run, so only creating counts
+  # as a change
+  changed_when: compose_up_forgejo_auth_id | length == 0
+  no_log: true # the command line holds the client secret

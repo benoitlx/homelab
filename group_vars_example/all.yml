@@ -34,3 +34,6 @@ homarr_client_secret: "your-homarr-oidc-client-secret"
 # 64 hex chars, e.g. `openssl rand -hex 32`. Cannot be changed later: it
 # encrypts the secrets Forgejo stores in its database
 forgejo_secret_key: "your-64-char-hex-forgejo-secret-key"
+# Optional: once set, the deployment creates Forgejo's Zitadel sign-in
+forgejo_client_id: "your-forgejo-oidc-client-id"
+forgejo_client_secret: "your-forgejo-oidc-client-secret"

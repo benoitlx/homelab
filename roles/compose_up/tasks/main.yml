@@ -117,3 +117,13 @@
   loop: "{{ compose_up_services_normalized | default([], true) }}"
   loop_control:
     label: "{{ item.name }}"
+
+# Skipped in check mode: the container may not exist yet, and these are commands
+- name: Configure Forgejo's sign-in with Zitadel
+  ansible.builtin.include_tasks: forgejo_oidc.yml
+  when:
+    - not ansible_check_mode
+    - forgejo_client_id | default('') | length > 0
+    - >-
+      compose_up_services_normalized | default([], true)
+      | selectattr('file', 'equalto', 'forgejo') | list | length > 0
