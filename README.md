@@ -32,15 +32,32 @@ To develop on your computer :
 
 ### Usage
 
-Create a [`hosts`][inventory] file with the target hostnames.
+The [inventory][inventory] (hosts, their variables and the shared variables) is private: it lives in its own repository, cloned into `inventory/`, which this repository ignores. It never goes to GitHub, but it's versioned (on a self-hosted Forgejo here):
 
-Create a directory `host_vars` (like the directory [`host_vars_example`](host_vars_example/)) for host specific variables.
-For each host create a yaml file in `host_vars` indicating which service to run on the host.
+```bash
+git clone <private inventory repository> inventory
+```
+
+Starting from scratch, create it from the examples:
+
+```bash
+mkdir inventory && cd inventory && git init
+touch hosts   # then list your hosts in it
+cp -r ../group_vars_example group_vars
+mkdir host_vars
+```
+
+It must contain:
+- `inventory/hosts`, with the target hostnames;
+- `inventory/group_vars/`, the shared variables (see [`group_vars_example`](group_vars_example/));
+- `inventory/host_vars/`, with one yaml file per host indicating which service to run on it (see [`host_vars_example`](host_vars_example/)).
+
+Secrets never go in the inventory, even though it's private: variables only reference them in Vaultwarden (see [docs/secrets.md](docs/secrets.md)).
 
 Here is an example of what should be inside these files for running the [homeassistant](/roles/compose_up/templates/homeassistant/homeassistant.yml.j2) service using the specified compose file.
 
 ```yaml
-# yaml-language-server: $schema=../host_vars_example/schema.json
+# yaml-language-server: $schema=../../host_vars_example/schema.json
 
 services:
   - name: home
