@@ -39,6 +39,7 @@ Unlock the vault with `rbw unlock` before running a playbook. `rbw` reads from a
 | `homarr_client_secret` | OIDC client secret, created for Homarr in Zitadel's console | `inventory/group_vars/all.yml` | `compose_up` (homarr) |
 | `forgejo_client_id` | OIDC client id, created for Forgejo in Zitadel's console; optional, the deployment then sets up Forgejo's Zitadel sign-in | `inventory/group_vars/all.yml` | `compose_up` (forgejo) |
 | `forgejo_client_secret` | OIDC client secret, created for Forgejo in Zitadel's console | `inventory/group_vars/all.yml` | `compose_up` (forgejo) |
+| `forgejo_runner_secret` | 40 hex chars (`openssl rand -hex 20`), shared by Forgejo and its Actions runners: Forgejo derives the runner's id and token from it. Changing it registers a new runner, delete the old one in Forgejo | `inventory/group_vars/all.yml` | `forgejo_runner` |
 | `forgejo_secret_key` | 64 hex chars (`openssl rand -hex 32`), used by Forgejo to encrypt the secrets it stores in its database (OIDC client secret, 2FA) — can't be changed later | `inventory/group_vars/all.yml` | `compose_up` (forgejo) |
 
 > [!NOTE]

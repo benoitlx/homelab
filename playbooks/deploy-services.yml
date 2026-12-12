@@ -36,6 +36,10 @@
       when: not tailscale_installed
     - role: compose_up
       tags: [needs-secrets]
+    # After compose_up: the runner is declared to the Forgejo container
+    - role: forgejo_runner
+      tags: [needs-secrets]
+      when: forgejo_runner_enabled | default(false)
 
 - name: Network
   hosts: dnsmasq_servers

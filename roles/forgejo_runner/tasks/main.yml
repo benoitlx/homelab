@@ -1,0 +1,98 @@
+---
+- name: Check the runner secret
+  ansible.builtin.assert:
+    that: forgejo_runner_secret is match('^[0-9a-f]{40}$')
+    fail_msg: >-
+      forgejo_runner_secret must be 40 lowercase hex characters (`openssl rand
+      -hex 20`), stored in Vaultwarden (see docs/secrets.md).
+    quiet: true
+
+- name: Install the packages host-mode jobs need
+  ansible.builtin.apt:
+    name: "{{ forgejo_runner_apt_packages }}"
+    state: present
+
+- name: Create the runner user
+  ansible.builtin.user:
+    name: "{{ forgejo_runner_user }}"
+    system: true
+    home: "{{ forgejo_runner_home }}"
+    shell: /bin/bash
+    groups: "{{ ['docker'] if forgejo_runner_docker else [] }}"
+    append: true
+
+- name: Download forgejo-runner
+  vars:
+    forgejo_runner_url: >-
+      https://code.forgejo.org/forgejo/runner/releases/download/v{{ forgejo_runner_version
+      }}/forgejo-runner-{{ forgejo_runner_version }}-linux-{{ forgejo_runner_arch }}
+  ansible.builtin.get_url:
+    url: "{{ forgejo_runner_url }}"
+    checksum: "sha256:{{ forgejo_runner_url }}.sha256"
+    dest: /usr/local/bin/forgejo-runner
+    owner: root
+    group: root
+    mode: '755'
+  notify: Restart forgejo-runner
+
+- name: Install the Rust toolchain
+  ansible.builtin.include_tasks: rust.yml
+  when: forgejo_runner_rust
+
+# Forgejo derives the runner's UUID and token from the shared secret, so
+# registering is idempotent: it creates the runner, or updates its scope
+- name: Declare the runner to Forgejo
+  ansible.builtin.command:
+    argv:
+      - docker
+      - exec
+      - -u
+      - git
+      - forgejo
+      - forgejo
+      - forgejo-cli
+      - actions
+      - register
+      - --name
+      - "{{ forgejo_runner_name }}"
+      - --scope
+      - "{{ forgejo_runner_scope }}"
+      - --secret
+      - "{{ forgejo_runner_secret }}"
+  delegate_to: "{{ forgejo_runner_forgejo_host }}"
+  changed_when: false
+  no_log: true # the command line holds the secret
+
+- name: Create the runner config directory
+  ansible.builtin.file:
+    path: "{{ forgejo_runner_config_dir }}"
+    state: directory
+    owner: root
+    group: "{{ forgejo_runner_user }}"
+    mode: '750'
+
+- name: Copy the runner config
+  diff: false # the rendered file contains the runner token
+  ansible.builtin.template:
+    src: templates/config.yml.j2
+    dest: "{{ forgejo_runner_config_dir }}/config.yml"
+    owner: root
+    group: "{{ forgejo_runner_user }}"
+    mode: '640'
+  notify: Restart forgejo-runner
+
+- name: Copy the forgejo-runner service
+  ansible.builtin.template:
+    src: templates/forgejo-runner.service.j2
+    dest: /etc/systemd/system/forgejo-runner.service
+    owner: root
+    group: root
+    mode: '644'
+  notify: Restart forgejo-runner
+
+- name: Enable and start forgejo-runner
+  ansible.builtin.systemd_service:
+    name: forgejo-runner
+    enabled: true
+    state: started
+    daemon_reload: true

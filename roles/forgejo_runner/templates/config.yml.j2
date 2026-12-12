@@ -1,0 +1,41 @@
+{#
+  The runner's UUID is the first 16 characters of the shared secret read as
+  bytes, which is how `forgejo-cli actions register` derives it on Forgejo's
+  side. The secret is lowercase hex, so this maps each character to the hex
+  code of its ASCII byte.
+#}
+{% set ascii_hex = {'0': '30', '1': '31', '2': '32', '3': '33', '4': '34', '5': '35', '6': '36', '7': '37', '8': '38', '9': '39',
+                    'a': '61', 'b': '62', 'c': '63', 'd': '64', 'e': '65', 'f': '66'} %}
+{% set uuid_hex = forgejo_runner_secret[:16] | list | map('extract', ascii_hex) | join %}
+# Managed by Ansible (roles/forgejo_runner)
+log:
+  level: info
+  job_level: info
+
+runner:
+  capacity: {{ forgejo_runner_capacity }}
+  timeout: 3h
+  # Running jobs get this long to finish when the runner stops or restarts
+  shutdown_timeout: 30m
+  labels:
+{% for label in forgejo_runner_labels %}
+    - "{{ label }}"
+{% endfor %}
+
+cache:
+  enabled: true
+  dir: {{ forgejo_runner_home }}/.cache/actcache
+
+container:
+  # Job containers don't get the Docker socket
+  docker_host: "-"
+
+host:
+  workdir_parent: {{ forgejo_runner_home }}/.cache/act
+
+server:
+  connections:
+    forgejo:
+      url: {{ forgejo_runner_instance_url }}/
+      uuid: {{ uuid_hex[0:8] }}-{{ uuid_hex[8:12] }}-{{ uuid_hex[12:16] }}-{{ uuid_hex[16:20] }}-{{ uuid_hex[20:32] }}
+      token: {{ forgejo_runner_secret }}

@@ -1,0 +1,78 @@
+---
+# Rust for host-mode jobs, installed with rustup in forgejo_runner_user's
+# home (~/.cargo/bin). Jobs add that directory to their PATH themselves.
+# Only installs the stable toolchain once: rustup update is left to the jobs
+# or done by hand, so a deployment never changes the compiler.
+- name: Download rustup-init
+  vars:
+    forgejo_runner_rustup_url: "https://static.rust-lang.org/rustup/dist/{{ ansible_facts['architecture'] }}-unknown-linux-gnu/rustup-init"
+  ansible.builtin.get_url:
+    url: "{{ forgejo_runner_rustup_url }}"
+    checksum: "sha256:{{ forgejo_runner_rustup_url }}.sha256"
+    dest: "{{ forgejo_runner_home }}/rustup-init"
+    owner: "{{ forgejo_runner_user }}"
+    group: "{{ forgejo_runner_user }}"
+    mode: '755'
+
+- name: Install rustup and the stable toolchain
+  become: true
+  become_user: "{{ forgejo_runner_user }}"
+  ansible.builtin.command:
+    cmd: "{{ forgejo_runner_home }}/rustup-init -y --profile minimal --default-toolchain stable --no-modify-path"
+    creates: "{{ forgejo_runner_home }}/.cargo/bin/rustup"
+
+- name: List the installed Rust targets
+  become: true
+  become_user: "{{ forgejo_runner_user }}"
+  ansible.builtin.command:
+    cmd: "{{ forgejo_runner_home }}/.cargo/bin/rustup target list --installed"
+  register: forgejo_runner_rust_installed_targets
+  changed_when: false
+
+- name: Add the missing Rust targets
+  become: true
+  become_user: "{{ forgejo_runner_user }}"
+  ansible.builtin.command:
+    cmd: "{{ forgejo_runner_home }}/.cargo/bin/rustup target add {{ item }}"
+  loop: "{{ forgejo_runner_rust_targets | difference(forgejo_runner_rust_installed_targets.stdout_lines) }}"
+  changed_when: true
+
+- name: Install trunk
+  when: forgejo_runner_trunk
+  vars:
+    forgejo_runner_trunk_url: >-
+      https://github.com/trunk-rs/trunk/releases/download/v{{ forgejo_runner_trunk_version
+      }}/trunk-{{ ansible_facts['architecture'] }}-unknown-linux-gnu.tar.gz
+    forgejo_runner_trunk_dir: "{{ forgejo_runner_home }}/.local/lib/trunk-{{ forgejo_runner_trunk_version }}"
+  block:
+    - name: Download trunk
+      ansible.builtin.get_url:
+        url: "{{ forgejo_runner_trunk_url }}"
+        checksum: "sha256:{{ forgejo_runner_trunk_url }}.sha256"
+        dest: "/tmp/trunk-{{ forgejo_runner_trunk_version }}.tar.gz"
+        mode: '644'
+
+    - name: Create the trunk directory
+      ansible.builtin.file:
+        path: "{{ forgejo_runner_trunk_dir }}"
+        state: directory
+        owner: "{{ forgejo_runner_user }}"
+        group: "{{ forgejo_runner_user }}"
+        mode: '755'
+
+    - name: Extract trunk
+      ansible.builtin.unarchive:
+        src: "/tmp/trunk-{{ forgejo_runner_trunk_version }}.tar.gz"
+        dest: "{{ forgejo_runner_trunk_dir }}"
+        remote_src: true
+        owner: "{{ forgejo_runner_user }}"
+        group: "{{ forgejo_runner_user }}"
+        creates: "{{ forgejo_runner_trunk_dir }}/trunk"
+
+    - name: Put trunk in ~/.cargo/bin
+      ansible.builtin.file:
+        src: "{{ forgejo_runner_trunk_dir }}/trunk"
+        dest: "{{ forgejo_runner_home }}/.cargo/bin/trunk"
+        state: link
+        owner: "{{ forgejo_runner_user }}"
+        group: "{{ forgejo_runner_user }}"

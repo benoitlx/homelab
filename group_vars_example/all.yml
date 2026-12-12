@@ -37,3 +37,6 @@ forgejo_secret_key: "your-64-char-hex-forgejo-secret-key"
 # Optional: once set, the deployment creates Forgejo's Zitadel sign-in
 forgejo_client_id: "your-forgejo-oidc-client-id"
 forgejo_client_secret: "your-forgejo-oidc-client-secret"
+# 40 hex chars, e.g. `openssl rand -hex 20`. Shared by Forgejo and the
+# runners (forgejo_runner_enabled in host_vars)
+forgejo_runner_secret: "your-40-char-hex-forgejo-runner-secret"

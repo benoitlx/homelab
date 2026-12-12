@@ -229,3 +229,41 @@ Zitadel, sign in with Zitadel and choose to link it to the existing account.
 Git over SSH goes straight to the service's tailnet node:
 `git clone git@git.<your-domain>:<user>/<repo>.git`. Repositories, the
 database and the SSH host keys are all in `/home/ansible/forgejo/config`.
+
+### Actions runner (optional)
+
+The `forgejo_runner` role installs `forgejo-runner` as a systemd service, under
+its own `forgejo-runner` user, and declares it to Forgejo: no registration
+token to copy. Create the `forgejo_runner_secret` item (see
+[secrets.md](secrets.md)), then enable it in the host's
+`inventory/host_vars/<host>.yml`:
+
+```yaml
+forgejo_runner_enabled: true
+# Only your repositories can use it. Leave it out for an instance-wide runner
+forgejo_runner_scope: <your Forgejo user>
+forgejo_runner_labels:
+  # runs-on: pi -> the job runs directly on the host, as forgejo-runner
+  - pi:host
+  # runs-on: docker -> the job runs in a container
+  - docker:docker://node:22-bookworm
+# Optional tools for host-mode jobs, in forgejo-runner's ~/.cargo/bin
+forgejo_runner_rust: true
+forgejo_runner_rust_targets: [wasm32-unknown-unknown]
+forgejo_runner_trunk: true
+```
+
+The runner must run on the host where Forgejo runs, or set
+`forgejo_runner_forgejo_host` to that host. Host-mode jobs run any code the
+workflow asks for with `forgejo-runner`'s rights, and a `docker://` label adds
+`forgejo-runner` to the `docker` group, which amounts to root on the host:
+keep `forgejo_runner_scope` set to an owner you trust. Then deploy, and check
+that the runner is online in Forgejo, under your user's Settings → Actions →
+Runners:
+
+```bash
+just playbook-deploy-services --limit pi4
+```
+
+Actions are on by default; a repository only needs a workflow in
+`.forgejo/workflows/`. `rustup update` isn't run by the deployment.
