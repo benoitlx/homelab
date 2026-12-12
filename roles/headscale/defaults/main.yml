@@ -8,6 +8,12 @@ headscale_db_path: "/var/lib/headscale/db.sqlite"
 headscale_noise_private_key_path: "/var/lib/headscale/noise_private.key"
 headscale_acl_policy_path: "/etc/headscale/acl-policy.hujson"
 
+# Group and mode of config.yaml. The control-server playbook sets them to
+# headplane/0660 so that Headplane can read and edit the config; keeping them
+# in this role avoids a change (and a headscale restart) on every deploy.
+headscale_config_group: headscale
+headscale_config_mode: "0640"
+
 # Emails allowed to register machines through OIDC. Must not be empty when
 # idp_up is true: Zitadel is public, so without this list anyone able to get
 # a Zitadel account could join the tailnet.

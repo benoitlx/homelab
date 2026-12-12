@@ -46,7 +46,7 @@
   ansible.builtin.command:
     cmd: xcaddy build --with github.com/caddy-dns/ovh --output /usr/local/bin/caddy.xcaddy
   environment:
-    PATH: "/usr/local/go/bin:{{ ansible_env.PATH }}"
+    PATH: "/usr/local/go/bin:{{ ansible_facts['env']['PATH'] }}"
     HOME: /root
   when: "'dns.providers.ovh' not in (caddy_modules.stdout | default(''))"
   changed_when: true

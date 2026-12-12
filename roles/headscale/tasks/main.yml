@@ -30,14 +30,20 @@
     quiet: true
   when: idp_up
 
+- name: Ensure the config file group exists
+  ansible.builtin.group:
+    name: "{{ headscale_config_group }}"
+    system: true
+    state: present
+
 - name: Copy headscale config
   diff: false # the rendered file contains secrets
   ansible.builtin.template:
     src: templates/config.yaml.j2
     dest: /etc/headscale/config.yaml
     owner: headscale
-    group: headscale
-    mode: '640'
+    group: "{{ headscale_config_group }}"
+    mode: "{{ headscale_config_mode }}"
   notify: Restart headscale
 
 - name: Enable and start headscale

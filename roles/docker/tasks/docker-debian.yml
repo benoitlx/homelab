@@ -6,10 +6,25 @@
     owner: root
     checksum: sha256:1500c1f56fa9e26b9b8f42452a553675796ade0807cdce11975eb98170b3a570
 
-- name: Add Docker Repository
-  ansible.builtin.apt_repository:
-    repo: deb [signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian {{ ansible_facts["distribution_release"] }} stable
+- name: Install python3-debian (needed by deb822_repository)
+  ansible.builtin.apt:
+    name: python3-debian
     state: present
+
+- name: Add Docker Repository
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: deb
+    uris: https://download.docker.com/linux/debian
+    suites: '{{ ansible_facts["distribution_release"] }}'
+    components: stable
+    signed_by: /etc/apt/keyrings/docker.asc
+    state: present
+
+- name: Remove the old one-line Docker source (replaced by docker.sources)
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/download_docker_com_linux_debian.list
+    state: absent
 
 - name: Update apt and install docker
   ansible.builtin.apt:
