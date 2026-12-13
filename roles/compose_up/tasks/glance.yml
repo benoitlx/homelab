@@ -1,0 +1,48 @@
+---
+# Glance's config is generated from the inventory: every web service of every
+# host (services with their own tailnet node, so not mosquitto) and every
+# caddy_host_sites entry gets a tile that also shows whether it's up.
+
+# Built as JSON: a template made of {% %} blocks always renders to a string
+- name: Collect the dashboard's links from the inventory
+  ansible.builtin.set_fact:
+    compose_up_glance_sites: "{{ compose_up_glance_sites_json | from_json }}"
+  vars:
+    compose_up_glance_sites_json: >-
+      {% set sites = [] %}
+      {% for host in groups['all'] | sort %}
+      {% for svc in hostvars[host].services | default([], true) %}
+      {% set file = svc.file | default(svc.name) %}
+      {% if file != 'glance' and svc.headscale_node | default(true) and svc.dashboard | default(true) %}
+      {% set app = compose_up_glance_apps[file] | default({}) %}
+      {% set icon = svc.dashboard_icon | default(app.icon | default('')) %}
+      {% set _ = sites.append({
+        'title': svc.dashboard_title | default(app.title | default(svc.name | capitalize)),
+        'url': 'https://' ~ svc.name ~ '.' ~ public_base_domain}
+        | combine({'icon': icon} if icon else {})) %}
+      {% endif %}
+      {% endfor %}
+      {% for site in hostvars[host].caddy_host_sites | default([], true) %}
+      {% if site.dashboard | default(true) %}
+      {% set app = compose_up_glance_apps[site.name] | default({}) %}
+      {% set icon = site.dashboard_icon | default(app.icon | default('')) %}
+      {% set _ = sites.append({
+        'title': site.dashboard_title | default(app.title | default(site.name | capitalize)),
+        'url': 'https://' ~ site.name ~ '.' ~ public_base_domain}
+        | combine({'icon': icon} if icon else {})) %}
+      {% endif %}
+      {% endfor %}
+      {% endfor %}
+      {{ (sites + compose_up_glance_extra_sites) | to_json }}
+
+- name: Render Glance's config
+  ansible.builtin.template:
+    src: templates/glance/glance-config.yml.j2
+    dest: /home/ansible/{{ item.file }}/config/glance.yml
+    owner: root
+    group: root
+    mode: '644'
+  loop: "{{ compose_up_services_normalized | selectattr('file', 'equalto', 'glance') }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: compose_up_glance_config

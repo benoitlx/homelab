@@ -174,13 +174,26 @@ it. Afterwards, remove the node with
 `sudo headscale nodes delete --identifier <id>` (see
 `sudo headscale nodes list`).
 
-## Enable Homarr SSO (optional, once Zitadel is up)
+## Dashboard (Glance)
 
-Same idea for Homarr: create an OIDC application named "Homarr" (type Web,
-authentication method **CODE**), redirect URI
-`https://dash.<your-domain>/api/auth/callback/oidc`. Add its client
-id/secret as `homarr_client_id` / `homarr_client_secret` in
-`inventory/group_vars/all.yml`, then redeploy:
+`dash` runs [Glance](https://github.com/glanceapp/glance), reachable on the
+tailnet only and without login. Its page isn't edited by hand: the deployment
+generates it from the inventory, with one tile per web service of every host
+(and every `caddy_host_sites` entry), showing whether it's up.
+
+```yaml
+  - name: dash
+    file: glance
+    public: false
+    tags:
+      - semi-private
+```
+
+Titles and icons of known apps come from `compose_up_glance_apps`
+(`roles/compose_up/defaults/main.yml`). Per service, `dashboard_title` and
+`dashboard_icon` override them and `dashboard: false` hides the tile. Links
+outside the inventory go in `compose_up_glance_extra_sites`. A new service
+shows up on the next deployment of the dashboard's host:
 
 ```bash
 just playbook-deploy-services --limit pi4 -e compose_up_only=dash

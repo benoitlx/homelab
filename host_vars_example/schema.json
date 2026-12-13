@@ -44,6 +44,19 @@
                         },
                         "uniqueItems": true
                     },
+                    "dashboard": {
+                        "type": "boolean",
+                        "description": "Whether the service gets a tile on the Glance dashboard. Defaults to true (services with headscale_node false never get one).",
+                        "default": true
+                    },
+                    "dashboard_title": {
+                        "type": "string",
+                        "description": "Tile title on the Glance dashboard. Defaults to compose_up_glance_apps[file].title, else the capitalized name."
+                    },
+                    "dashboard_icon": {
+                        "type": "string",
+                        "description": "Tile icon on the Glance dashboard (di:, mdi:, si:, sh: prefixes or a URL). Defaults to compose_up_glance_apps[file].icon."
+                    },
                     "no_backup": {
                         "type": "boolean",
                         "description": "Excludes the service from the backup routine."
