@@ -1,0 +1,124 @@
+---
+- name: Check the repository passphrase
+  ansible.builtin.assert:
+    that: backup_passphrase | length >= 20
+    fail_msg: >-
+      backup_passphrase is missing or too short: create it in Vaultwarden
+      (`openssl rand -base64 32`, see docs/backup.md). Without it the
+      backups can't be read, so keep it there.
+    quiet: true
+
+- name: Install Borg, sqlite3 and venv support
+  ansible.builtin.apt:
+    name: [borgbackup, sqlite3, python3-venv]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+# Debian's borgmatic is too old (no container-aware database hooks)
+- name: Install borgmatic in its own virtualenv
+  ansible.builtin.pip:
+    name: "borgmatic=={{ backup_borgmatic_version }}"
+    virtualenv: "{{ backup_borgmatic_venv }}"
+    virtualenv_command: python3 -m venv
+
+- name: Link borgmatic into the PATH
+  ansible.builtin.file:
+    src: "{{ backup_borgmatic_venv }}/bin/borgmatic"
+    dest: /usr/local/bin/borgmatic
+    state: link
+
+- name: Create root's SSH directory
+  ansible.builtin.file:
+    path: "{{ backup_ssh_key | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '700'
+
+- name: Create the SSH key used to reach the repository
+  community.crypto.openssh_keypair:
+    path: "{{ backup_ssh_key }}"
+    type: ed25519
+    comment: "borgmatic@{{ inventory_hostname }}"
+  register: backup_ssh_keypair
+
+- name: Check whether the repository's host key is already known
+  ansible.builtin.command:
+    cmd: ssh-keygen -F "{{ backup_known_host }}"
+  vars:
+    backup_known_host: >-
+      {{ backup_repo_host if backup_repo_port | int == 22
+         else '[' ~ backup_repo_host ~ ']:' ~ backup_repo_port }}
+  register: backup_known_host_check
+  changed_when: false
+  failed_when: false
+
+# Trusted on first use, over the tailnet
+- name: Trust the repository's host key
+  ansible.builtin.shell:
+    cmd: >-
+      set -o pipefail;
+      ssh-keyscan -T 10 -t ed25519 -p {{ backup_repo_port }} {{ backup_repo_host }}
+      | grep -v '^#' >> /root/.ssh/known_hosts
+    executable: /bin/bash
+  when: backup_known_host_check.rc != 0
+  changed_when: true
+
+- name: Work out what to back up
+  ansible.builtin.include_tasks: plan.yml
+
+- name: Create borgmatic's config directory
+  ansible.builtin.file:
+    path: /etc/borgmatic
+    state: directory
+    owner: root
+    group: root
+    mode: '700'
+
+- name: Copy borgmatic's config
+  diff: false # the rendered file contains the passphrase
+  ansible.builtin.template:
+    src: templates/config.yaml.j2
+    dest: /etc/borgmatic/config.yaml
+    owner: root
+    group: root
+    mode: '600'
+    validate: "{{ backup_borgmatic_venv }}/bin/borgmatic config validate --config %s"
+
+- name: Copy the borgmatic service and timer
+  ansible.builtin.template:
+    src: "templates/{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: '644'
+  loop: [borgmatic.service, borgmatic.timer]
+  notify: Reload systemd for borgmatic
+
+- name: Apply the systemd changes before enabling the timer
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable the nightly backup
+  ansible.builtin.systemd_service:
+    name: borgmatic.timer
+    enabled: true
+    state: started
+
+# Needs the NAS side to be ready (docs/backup.md): until then, explain what's
+# missing instead of failing the whole deployment
+- name: Create the repository if needed
+  when: not ansible_check_mode
+  block:
+    - name: Create the repository (skipped by borgmatic if it already exists)
+      ansible.builtin.command:
+        cmd: borgmatic repo-create --encryption repokey-blake2 --verbosity 1
+      register: backup_repo_create
+      changed_when: "'Repository already exists' not in backup_repo_create.stderr + backup_repo_create.stdout"
+  rescue:
+    - name: Explain how to finish the NAS setup
+      ansible.builtin.debug:
+        msg:
+          - "The repository can't be reached yet: {{ backup_repo_create.stderr_lines | default([]) | last | default('') }}"
+          - "Add this key to the NAS (docs/backup.md), then deploy again:"
+          - "{{ backup_ssh_keypair.public_key }} {{ backup_ssh_keypair.comment }}"

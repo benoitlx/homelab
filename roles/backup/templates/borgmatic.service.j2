@@ -1,0 +1,16 @@
+[Unit]
+Description=borgmatic backup
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Low priority: the services keep their CPU and disk while the backup runs
+Nice=19
+CPUSchedulingPolicy=batch
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+IOWeight=100
+# Retried by the next run: a failure only needs to reach the journal
+Restart=no
+ExecStart={{ backup_borgmatic_venv }}/bin/borgmatic --verbosity -2 --syslog-verbosity 1

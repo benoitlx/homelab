@@ -1,0 +1,38 @@
+# Rendered by Ansible (roles/backup): edit the inventory or the role's
+# defaults, not this file.
+source_directories:
+  {{ backup_plan.sources | to_nice_yaml(indent=2) | indent(2) }}
+repositories:
+  - path: "ssh://{{ backup_repo_user }}@{{ backup_repo_host }}:{{ backup_repo_port }}{{ backup_repo_base }}/{{ inventory_hostname }}"
+    label: nas
+
+remote_path: {{ backup_remote_path }}
+ssh_command: ssh -i {{ backup_ssh_key }} -o BatchMode=yes
+encryption_passphrase: {{ backup_passphrase | to_json }}
+compression: zstd,3
+
+exclude_caches: true
+{% if backup_plan.excludes %}
+exclude_patterns:
+  {{ backup_plan.excludes | to_nice_yaml(indent=2) | indent(2) }}
+{% endif %}
+
+keep_daily: {{ backup_keep_daily }}
+keep_weekly: {{ backup_keep_weekly }}
+keep_monthly: {{ backup_keep_monthly }}
+
+checks:
+  - name: repository
+    frequency: 1 month
+  - name: archives
+    frequency: 1 month
+{% if backup_plan.sqlite %}
+
+sqlite_databases:
+  {{ backup_plan.sqlite | to_nice_yaml(indent=2, sort_keys=false) | indent(2) }}
+{% endif %}
+{% if backup_plan.postgres %}
+
+postgresql_databases:
+  {{ backup_plan.postgres | to_nice_yaml(indent=2, sort_keys=false) | indent(2) }}
+{% endif %}

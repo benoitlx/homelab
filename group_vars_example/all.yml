@@ -32,3 +32,7 @@ forgejo_client_secret: "your-forgejo-oidc-client-secret"
 # 40 hex chars, e.g. `openssl rand -hex 20`. Shared by Forgejo and the
 # runners (forgejo_runner_enabled in host_vars)
 forgejo_runner_secret: "your-40-char-hex-forgejo-runner-secret"
+
+# Random string, e.g. `openssl rand -base64 32`. Encrypts the backups
+# (roles/backup, docs/backup.md): keep a copy outside the homelab too
+backup_passphrase: "your-backup-passphrase"
