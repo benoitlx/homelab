@@ -58,13 +58,15 @@
   loop_control:
     label: "{{ item.name }}"
 
+# 700 like tailscaled sets it on start (the node's private key is in there):
+# any other mode would flip back after each sidecar restart
 - name: Create Tailscale State Directories
   ansible.builtin.file:
     path: /home/ansible/{{ item.file }}/ts/state/
     state: directory
     owner: root
     group: root
-    mode: '775'
+    mode: '700'
   loop: "{{ compose_up_services_normalized | default([], true) }}"
   loop_control:
     label: "{{ item.name }}"
