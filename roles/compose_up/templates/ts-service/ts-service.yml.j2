@@ -10,6 +10,13 @@ services:
     # Must be set here: a container joining another one's network namespace
     # can't set its own hostname
     hostname: "{{ item.name }}"
+    # MagicDNS, served by ts-sidecar inside this namespace: Docker's default
+    # servers start with the LAN router, whose NXDOMAIN for tailnet-only names
+    # (e.g. nas.<headscale_base_domain>) stops the lookup. Public names still
+    # resolve through Headscale's upstream nameservers. Every container
+    # joining this namespace shares its resolv.conf.
+    dns:
+      - 100.100.100.100
     restart: unless-stopped
 
   ts-sidecar:
