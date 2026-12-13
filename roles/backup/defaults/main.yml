@@ -1,0 +1,70 @@
+---
+# Nightly borgmatic backups to a Borg repository over SSH (the NAS, see
+# docs/backup.md). Databases are dumped hot, so no service is stopped.
+backup_enabled: false
+
+# renovate: datasource=pypi depName=borgmatic
+backup_borgmatic_version: "2.2.2"
+backup_borgmatic_venv: /opt/borgmatic
+
+# Repository: ssh://<user>@<host>:<port><base>/<inventory_hostname>
+backup_repo_host: "nas.{{ headscale_base_domain }}"
+backup_repo_port: 22
+backup_repo_user: svc-borg
+backup_repo_base: /volume1/01_backup/borg
+# Where SynoCommunity's BorgBackup package puts borg on the NAS
+backup_remote_path: /usr/local/bin/borg
+backup_ssh_key: /root/.ssh/borg_ed25519
+
+# Encrypts the repository (repokey-blake2): without it, the backups can't be
+# read. Set from Vaultwarden in the inventory.
+backup_passphrase: ""
+
+# Every day at 03:00, give or take 30 minutes; caught up after a downtime
+backup_on_calendar: "*-*-* 03:00:00"
+backup_randomized_delay: 30min
+
+backup_keep_daily: 7
+backup_keep_weekly: 4
+backup_keep_monthly: 6
+
+# How each compose service (keyed by its file, see compose_up) is backed up.
+# By default /home/ansible/<file>/ is copied as is; a spec adds, with paths
+# relative to that directory:
+#   sqlite: databases dumped with sqlite3 .dump (consistent while the app
+#           runs). The live files and their -wal/-shm/-journal are excluded.
+#   postgres: {container, username}: every database of that container,
+#             dumped with pg_dumpall through docker exec
+#   exclude: paths not worth keeping (logs, caches, rebuildable indexes)
+#   skip: true to leave the service out, like no_backup in the inventory
+backup_service_specs:
+  vaultwarden:
+    sqlite: [config/db.sqlite3]
+  homeassistant:
+    sqlite: [config/zigbee.db, config/home-assistant_v2.db]
+    exclude: [config/backups, config/home-assistant.log*, config/tts]
+  mealie:
+    sqlite: [config/mealie.db]
+  forgejo:
+    sqlite: [config/gitea/gitea.db]
+    exclude:
+      - config/gitea/log
+      - config/gitea/tmp
+      - config/gitea/queues
+      - config/gitea/indexers
+      - config/gitea/repo-archive
+  taskchampion:
+    sqlite: [config/taskchampion-sync-server.sqlite3]
+  zitadel:
+    postgres: {container: zitadel-db, username: postgres}
+  # Generated from the inventory
+  glance:
+    skip: true
+
+# Data outside the compose services, set in host_vars or group_vars:
+#   backup_extra_paths: [/var/lib/headplane]
+#   backup_extra_sqlite: [{name: headscale, path: /var/lib/headscale/db.sqlite}]
+#   backup_extra_excludes: ["/var/lib/foo/cache"]
+backup_extra_paths: []
+backup_extra_sqlite: []
+backup_extra_excludes: []

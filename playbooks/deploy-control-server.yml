@@ -58,3 +58,11 @@
   roles:
     - role: headplane
       tags: [needs-secrets]
+
+- name: Control Server - Backup
+  hosts: control_server
+  become: true
+  roles:
+    - role: backup
+      tags: [needs-secrets]
+      when: backup_enabled | default(false)

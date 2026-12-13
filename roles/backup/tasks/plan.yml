@@ -1,0 +1,46 @@
+---
+# What to back up, from the inventory's services and backup_service_specs.
+# Built as JSON: a template made of {% %} blocks always renders to a string.
+- name: Work out what to back up
+  ansible.builtin.set_fact:
+    backup_plan: "{{ backup_plan_json | from_json }}"
+  vars:
+    backup_plan_json: >-
+      {% set plan = {'sources': [], 'excludes': [], 'sqlite': [], 'postgres': []} %}
+      {% for svc in services | default([], true) %}
+      {% set file = svc.file | default(svc.name) %}
+      {% set spec = backup_service_specs[file] | default({}) %}
+      {% if not svc.no_backup | default(false) and not spec.skip | default(false) %}
+      {% set dir = '/home/ansible/' ~ file %}
+      {% set _ = plan.sources.append(dir) %}
+      {% for path in spec.exclude | default([]) %}
+      {% set _ = plan.excludes.append(dir ~ '/' ~ path) %}
+      {% endfor %}
+      {% for path in spec.sqlite | default([]) %}
+      {% set _ = plan.sqlite.append({
+        'name': file ~ '-' ~ (path | basename | splitext | first),
+        'path': dir ~ '/' ~ path}) %}
+      {% endfor %}
+      {% if spec.postgres is defined %}
+      {% set _ = plan.postgres.append({
+        'name': 'all',
+        'label': file,
+        'username': spec.postgres.username,
+        'pg_dump_command': 'docker exec ' ~ spec.postgres.container ~ ' pg_dumpall',
+        'psql_command': 'docker exec -i ' ~ spec.postgres.container ~ ' psql'}) %}
+      {% endif %}
+      {% endif %}
+      {% endfor %}
+      {% for path in backup_extra_paths %}
+      {% set _ = plan.sources.append(path) %}
+      {% endfor %}
+      {% for db in backup_extra_sqlite %}
+      {% set _ = plan.sqlite.append(db) %}
+      {% endfor %}
+      {% for db in plan.sqlite %}
+      {% for suffix in ['', '-wal', '-shm', '-journal'] %}
+      {% set _ = plan.excludes.append(db.path ~ suffix) %}
+      {% endfor %}
+      {% endfor %}
+      {% set _ = plan.excludes.extend(backup_extra_excludes) %}
+      {{ plan | to_json }}

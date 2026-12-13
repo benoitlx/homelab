@@ -24,7 +24,7 @@ On the computer running the playbooks :
 
 On the managed servers:
 - An `ansible` user account with passwordless sudo (`just playbook-create-ansible-user`) use `--ask-become-pass` while running this role for the first time on a fresh fedora 41 install.
-- For backups, necessary [`borg`][borg] repositories need to be present in the right location under `/mnt/tailscale/benoitlx.github/{{ backup_host }}/repo.borg/`
+- For backups, a NAS reachable over SSH with Borg installed (see [docs/backup.md](docs/backup.md))
 
 To develop on your computer :
   - A Python virtualenv with the [requirements](./requirements.txt) installed (`just venv`)
@@ -91,13 +91,8 @@ To deploy a single compose service, add `-e compose_up_only=<service name>`.
     - The forked driver remove the headphone drive. To reanable it search for snc_bcmxxxx in `/etc/modprobe.d/`
 - [ ] watchtower
 - [x] move from bw cli to rbw cli
-- [ ] borgmatic config template
-    - add a `backup: true or false` in the host yaml
-    - get the backup `ping_url` from vaultwarden (in order to get notification in case of backup failing from uptime kuma)
-- [ ] automatic mount of tailscale share under `/mnt/tailscale` (for backups)
-    - need to install `davfs2` and specify the good entry in `/etc/fstab`
-- [ ] update json-schema with the `no_backup` option
-- [ ] better explain the backup process in the readme
+- [x] borgmatic backups to the NAS (`roles/backup`, [docs/backup.md](docs/backup.md))
+- [ ] backup failure alerts
 - [ ] Update figure
 
 ## Acknowledgements and Inspirations
@@ -123,7 +118,6 @@ To deploy a single compose service, add `-e compose_up_only=<service name>`.
 [wizarr]: https://github.com/Wizarrrr/wizarr
 [open-webui]: https://github.com/open-webui/open-webui
 [piper]: https://github.com/rhasspy/piper
-[borg]: https://www.borgbackup.org/
 [tailscale]: https://tailscale.com/
 [headscale]: https://headscale.net/stable/
 [uv]: https://docs.astral.sh/uv/

@@ -71,7 +71,10 @@ sudo fail2ban-client set sshd unbanip <IP>
 
 ## Backup
 
-Critical files to back up on the VPS:
+The VPS is backed up every night to the NAS with the other hosts (see
+[backup.md](backup.md)). Its critical files, listed in
+`inventory/group_vars/control_server.yml`:
 
 - `/var/lib/headscale/db.sqlite`: all nodes, users, pre-auth keys
 - `/var/lib/headscale/noise_private.key`: re-registration of all nodes required if lost
+- `/var/lib/headplane`: Headplane's data

@@ -44,6 +44,10 @@
     - role: vocab
       tags: [needs-secrets]
       when: vocab_enabled | default(false)
+    # Last: backs up what the roles above deploy
+    - role: backup
+      tags: [needs-secrets]
+      when: backup_enabled | default(false)
 
 - name: Network
   hosts: dnsmasq_servers
