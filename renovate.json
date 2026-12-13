@@ -13,10 +13,10 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Container images in the Jinja compose templates, which the docker-compose manager can't parse",
+      "description": "Container images in the Jinja compose templates, which the docker-compose manager can't parse. Renovate runs the regex without the m flag: $ is the end of the file, so end each match with the newline",
       "managerFilePatterns": ["/^roles/compose_up/templates/.+\\.yml\\.j2$/"],
       "matchStrings": [
-        "image:\\s*(?<depName>[a-z0-9][a-z0-9._/-]*):(?<currentValue>[A-Za-z0-9._-]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\\s*$"
+        "image:\\s*(?<depName>[a-z0-9][a-z0-9._/-]*):(?<currentValue>[A-Za-z0-9._-]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?[ \\t]*(?:\\r?\\n|$)"
       ],
       "datasourceTemplate": "docker"
     },
