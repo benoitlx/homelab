@@ -34,7 +34,7 @@ services:
 
   sonarr:
     container_name: sonarr
-    image: lscr.io/linuxserver/sonarr:4.0.20.3014-ls8
+    image: lscr.io/linuxserver/sonarr:4.0.20.3014-ls329
     volumes:
       - /home/ansible/{{ item.file }}/config/sonarr:/config
       - /home/bleroux/Videos/shows:/tv
