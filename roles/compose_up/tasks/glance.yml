@@ -1,7 +1,8 @@
 ---
 # Glance's config is generated from the inventory: every web service of every
 # host (services with their own tailnet node, so not mosquitto) and every
-# caddy_host_sites entry gets a tile that also shows whether it's up.
+# caddy_host_sites entry gets a tile that also shows whether it's up, plus
+# Headplane on the control server.
 
 # Built as JSON: a template made of {% %} blocks always renders to a string
 - name: Collect the dashboard's links from the inventory
@@ -32,6 +33,12 @@
         | combine({'icon': icon} if icon else {})) %}
       {% endif %}
       {% endfor %}
+      {% if hostvars[host].caddy_headplane_domain is defined %}
+      {% set _ = sites.append({
+        'title': 'Headplane',
+        'url': 'https://' ~ hostvars[host].caddy_headplane_domain ~ '/admin/',
+        'icon': 'di:headscale'}) %}
+      {% endif %}
       {% endfor %}
       {{ (sites + compose_up_glance_extra_sites) | to_json }}
 
