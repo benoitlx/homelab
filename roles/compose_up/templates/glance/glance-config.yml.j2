@@ -1,0 +1,17 @@
+# Rendered by Ansible (roles/compose_up): edit the inventory, not this file.
+server:
+  # Only the Caddy sidecar, in the same network namespace, talks to Glance
+  host: 127.0.0.1
+  port: 8080
+  proxied: true
+
+pages:
+  - name: Homelab
+    columns:
+      - size: full
+        widgets:
+          - type: monitor
+            title: Services
+            cache: 1m
+            sites:
+              {{ compose_up_glance_sites | to_nice_yaml(indent=2, sort_keys=false) | indent(14) }}

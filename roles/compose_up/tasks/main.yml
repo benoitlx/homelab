@@ -109,6 +109,12 @@
     label: "{{ item.name }}"
   when: item.headscale_node
 
+- name: Generate Glance's dashboard from the inventory
+  ansible.builtin.include_tasks: glance.yml
+  when: >-
+    compose_up_services_normalized | default([], true)
+    | selectattr('file', 'equalto', 'glance') | list | length > 0
+
 - name: Deploy dockers
   community.docker.docker_compose_v2:
     project_src: /home/ansible/{{ item.file }}/
@@ -117,6 +123,21 @@
   loop: "{{ compose_up_services_normalized | default([], true) }}"
   loop_control:
     label: "{{ item.name }}"
+
+# Glance only watches its config file until it's replaced, which is what the
+# template module does: restart it to load the new links
+- name: Restart Glance to load its new config
+  community.docker.docker_compose_v2:
+    project_src: /home/ansible/{{ item.item.file }}/
+    files:
+      - "docker-compose.yml"
+    services:
+      - glance
+    state: restarted
+  loop: "{{ compose_up_glance_config.results | default([]) | selectattr('changed') }}"
+  when: not ansible_check_mode
+  loop_control:
+    label: "{{ item.item.name }}"
 
 # Skipped in check mode: the container may not exist yet, and these are commands
 - name: Configure Forgejo's sign-in with Zitadel

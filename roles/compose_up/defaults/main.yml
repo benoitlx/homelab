@@ -14,3 +14,19 @@ compose_up_caddy_image_name: homelab/caddy-ovh
 compose_up_caddy_image_tag: >-
   {{ (lookup('ansible.builtin.file', role_path + '/templates/caddy-sidecar/Dockerfile')
       | hash('sha256'))[:12] }}
+
+# Glance dashboard (the service whose file is "glance"): one tile per web
+# service of every host in the inventory, plus caddy_host_sites. Titles and
+# icons of known apps, keyed by the service's file (or the site's name);
+# override them per service with dashboard_title / dashboard_icon, or hide a
+# service with dashboard: false. Icons: di: dashboard-icons, mdi:, si:, sh:
+compose_up_glance_apps:
+  homeassistant: {title: Home Assistant, icon: "di:home-assistant"}
+  vaultwarden: {title: Vaultwarden, icon: "di:vaultwarden"}
+  zitadel: {title: Zitadel, icon: "di:zitadel"}
+  mealie: {title: Mealie, icon: "di:mealie"}
+  forgejo: {title: Forgejo, icon: "di:forgejo"}
+  vocab: {title: Vocab, icon: "mdi:translate"}
+
+# Links that aren't services of this inventory: [{title, url, icon}]
+compose_up_glance_extra_sites: []

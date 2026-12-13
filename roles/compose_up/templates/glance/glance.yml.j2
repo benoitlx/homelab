@@ -1,0 +1,17 @@
+include:
+  - ts-service.yml
+{% if not item.public and (item.headscale_node | default(true)) and (item.tls | default(true)) %}
+  - caddy-sidecar.yml
+{% endif %}
+
+services:
+  glance:
+    container_name: glance
+    image: glanceapp/glance:v0.8.8
+    volumes:
+      # glance.yml is rendered by compose_up from the inventory's services
+      - /home/ansible/{{ item.file }}/config:/app/config:ro
+    restart: unless-stopped
+    network_mode: service:netns
+    depends_on:
+      - ts-sidecar

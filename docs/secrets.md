@@ -33,10 +33,6 @@ Unlock the vault with `rbw unlock` before running a playbook. `rbw` reads from a
 | `headscale_client_secret` | OIDC client secret, created for Headscale in Zitadel's console (Headplane reuses it) | `inventory/group_vars/control_server.yml` | `headscale`, `headplane` |
 | `vaultwarden_client_id` | OIDC client id, created for Vaultwarden in Zitadel's console | `inventory/group_vars/all.yml` | `compose_up` (vaultwarden) |
 | `vaultwarden_client_secret` | OIDC client secret, created for Vaultwarden in Zitadel's console | `inventory/group_vars/all.yml` | `compose_up` (vaultwarden) |
-| `homarr_secret_encryption_key` | 64 hex chars (`openssl rand -hex 32`), used by Homarr to encrypt integration secrets at rest | `inventory/group_vars/all.yml` | `compose_up` (homarr) |
-| `homarr_auth_secret` | Random string (`openssl rand -base64 32`), used by Auth.js to sign/encrypt OAuth state and session cookies — must stay stable across restarts or OIDC logins break with `ERR_JWE_DECRYPTION_FAILED` | `inventory/group_vars/all.yml` | `compose_up` (homarr) |
-| `homarr_client_id` | OIDC client id, created for Homarr in Zitadel's console | `inventory/group_vars/all.yml` | `compose_up` (homarr) |
-| `homarr_client_secret` | OIDC client secret, created for Homarr in Zitadel's console | `inventory/group_vars/all.yml` | `compose_up` (homarr) |
 | `forgejo_client_id` | OIDC client id, created for Forgejo in Zitadel's console; optional, the deployment then sets up Forgejo's Zitadel sign-in | `inventory/group_vars/all.yml` | `compose_up` (forgejo) |
 | `forgejo_client_secret` | OIDC client secret, created for Forgejo in Zitadel's console | `inventory/group_vars/all.yml` | `compose_up` (forgejo) |
 | `forgejo_runner_secret` | 40 hex chars (`openssl rand -hex 20`), shared by Forgejo and its Actions runners: Forgejo derives the runner's id and token from it. Changing it registers a new runner, delete the old one in Forgejo | `inventory/group_vars/all.yml` | `forgejo_runner` |
