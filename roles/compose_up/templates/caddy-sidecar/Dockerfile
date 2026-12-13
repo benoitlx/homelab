@@ -1,4 +1,4 @@
-FROM caddy:builder@sha256:8e55b867a920d1aa86d7889e73a4e06740443d6d8d7c85580f648af860c6169c AS builder
+FROM caddy:builder@sha256:409a9e515de42fb07fda78ac23b0c37f75d6a039858c399cad3de5c1c97eeeeb AS builder
 
 RUN xcaddy build --with github.com/caddy-dns/ovh
 
