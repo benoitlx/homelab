@@ -49,10 +49,13 @@ variables in `inventory/group_vars/all.yml`.
    installs `/usr/local/bin/borg` (`backup_remote_path`).
 2. **Create the shared folder `01_backup`** on `volume1`, with the Recycle Bin
    off.
-3. **Create the user `svc-borg`**, with read/write access to `01_backup` only.
-   On DSM 7, only members of the **administrators** group can log in with SSH,
-   so add `svc-borg` to it. The `authorized_keys` restriction below is what
-   limits it to Borg.
+3. **Create the user `svc-borg`**, with read/write access to `01_backup`. On
+   the `homes` line, tick nothing, and above all not **No access**: DSM gives
+   each user their own home through it, and a deny there keeps `svc-borg` out
+   of its home. sshd then can't read `authorized_keys` and rejects the key
+   (`Permission denied (publickey)`). On DSM 7, only members of the
+   **administrators** group can log in with SSH, so add `svc-borg` to it. The
+   `authorized_keys` restriction below is what limits it to Borg.
 4. **Turn on SSH:** Control Panel > Terminal & SNMP > Enable SSH service. In
    Control Panel > User & Group > Advanced, turn on the user home service.
 5. **Create the repository directory and `svc-borg`'s SSH directory**, over
