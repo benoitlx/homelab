@@ -1,0 +1,12 @@
+#!/bin/sh
+# Refuse commits that contain secrets. Installed by `just hooks` in this
+# repository and in the private inventory: secrets belong in Vaultwarden,
+# looked up with rbw, never written in a file.
+# False positive: add its fingerprint to .gitleaksignore, or skip the check
+# once with `git commit --no-verify`.
+if ! command -v gitleaks >/dev/null 2>&1; then
+    echo "pre-commit: gitleaks is missing, can't check for secrets." >&2
+    echo "Install it (https://github.com/gitleaks/gitleaks) or commit with --no-verify." >&2
+    exit 1
+fi
+exec gitleaks git --pre-commit --staged --redact --verbose --no-banner

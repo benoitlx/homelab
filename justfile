@@ -55,6 +55,12 @@ venv:
     uv pip install -r requirements.txt
     {{venv_bin}}/ansible-galaxy install -r galaxy.ansible.yml --force
 
+# Refuse commits containing secrets (gitleaks), here and in the inventory
+[group('tooling')]
+hooks:
+    git config core.hooksPath .githooks
+    if [ -d inventory/.git ]; then git -C inventory config core.hooksPath "{{justfile_directory()}}/.githooks"; fi
+
 # Run ansible-lint
 [group('tooling')]
 lint *ARGS:

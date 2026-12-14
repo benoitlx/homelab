@@ -28,6 +28,7 @@ On the managed servers:
 
 To develop on your computer :
   - A Python virtualenv with the [requirements](./requirements.txt) installed (`just venv`)
+  - [gitleaks] and the pre-commit hook that refuses commits containing secrets, in this repository and in the inventory (`just hooks`, after cloning the inventory)
   - Recommended: Visual Studio Code with the [`Ansible` extension][ansible-vscode-extension] (you should be prompted to install it when opening the project)
 
 ### Usage
@@ -100,6 +101,7 @@ To deploy a single compose service, add `-e compose_up_only=<service name>`.
 - [Rezoleo's playbook](https://github.com/rezoleo/ansible-playbooks/)
 - [tailscale ansible role](https://github.com/artis3n/ansible-role-tailscale)
 
+[gitleaks]: https://github.com/gitleaks/gitleaks
 [just-manual]: https://just.systems/man/en/
 [rbw]: https://github.com/doy/rbw
 [ansible-vscode-extension]: https://marketplace.visualstudio.com/items?itemName=redhat.ansible
