@@ -1,0 +1,3 @@
+# gitleaks findings that aren't secrets (see .githooks/pre-commit)
+# Placeholder text in the example group_vars, not a real masterkey
+1616c14d3362867a8a4cdca84e0ef0af45e750f5:group_vars_example/all.yml:generic-api-key:13
