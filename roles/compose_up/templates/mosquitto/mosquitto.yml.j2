@@ -3,7 +3,7 @@ services:
     container_name: mosquitto
     image: eclipse-mosquitto:2.1.4-alpine
     volumes:
-      - /home/ansible/{{ item.file }}/config:/mosquitto
+      - {{ compose_up_base_dir }}/{{ item.file }}/config:/mosquitto
     ports:
       - 1883:1883
       - 9001:9001

@@ -1,0 +1,5 @@
+---
+# Directories this template bind-mounts besides config/, created by the role
+# (tasks/main.yml): Synology's Docker fails on a missing bind mount source
+dirs:
+  - cache

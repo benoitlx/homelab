@@ -2,6 +2,17 @@
 # Headscale user that owns the pre-auth keys minted per node (see docs/secrets.md).
 compose_up_headscale_user: ansible-managed
 
+# Directory where the services files will be placed
+# On DSM should be /volume1/docker
+compose_up_base_dir: /home/ansible
+
+# The docker_volume and docker_image modules talk to Docker's API with the
+# requests library, on the target's Python. Debian ships it (python3-requests),
+# the Python of a Synology NAS doesn't: set true there to install it with pip
+compose_up_install_requests: false
+# renovate: datasource=pypi depName=requests
+compose_up_requests_version: "2.34.2"
+
 # Lifetime of a freshly minted pre-auth key. Only needs to survive long enough
 # for the sidecar's very first registration, since restarts of an already
 # registered node don't re-consume it.
@@ -27,6 +38,7 @@ compose_up_glance_apps:
   mealie: {title: Mealie, icon: "di:mealie"}
   forgejo: {title: Forgejo, icon: "di:forgejo"}
   vocab: {title: Vocab, icon: "mdi:translate"}
+  jellyfin: {title: Jellyfin, icon: "di:jellyfin"}
 
 # Links that aren't services of this inventory: [{title, url, icon}]
 compose_up_glance_extra_sites: []

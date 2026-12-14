@@ -9,7 +9,7 @@ services:
     container_name: vaultwarden
     image: vaultwarden/server:1.37.5
     volumes:
-      - /home/ansible/{{ item.file }}/config:/data
+      - {{ compose_up_base_dir }}/{{ item.file }}/config:/data
     environment:
       DOMAIN: "https://{{ item.name }}.{{ public_base_domain }}"
       SIGNUPS_ALLOWED: false

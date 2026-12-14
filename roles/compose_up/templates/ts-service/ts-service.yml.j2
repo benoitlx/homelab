@@ -30,7 +30,7 @@ services:
       - TS_STATE_DIR=/var/lib/tailscale
       - TS_AUTH_ONCE=true
     volumes:
-      - /home/ansible/{{ item.file }}/ts/state:/var/lib/tailscale
+      - {{ compose_up_base_dir }}/{{ item.file }}/ts/state:/var/lib/tailscale
     devices:
       - /dev/net/tun:/dev/net/tun
     cap_add:
