@@ -4,7 +4,7 @@
 # Configurer le sudo sans mdp
 
 - name: Configure Ansible user sudoer without password
-  hosts: all
+  hosts: all:!synology
   become: true
 
   tasks:

@@ -38,6 +38,7 @@ Unlock the vault with `rbw unlock` before running a playbook. `rbw` reads from a
 | `forgejo_runner_secret` | 40 hex chars (`openssl rand -hex 20`), shared by Forgejo and its Actions runners: Forgejo derives the runner's id and token from it. Changing it registers a new runner, delete the old one in Forgejo | `inventory/group_vars/all.yml` | `forgejo_runner` |
 | `vocab_sync_token` | Random string (`openssl rand -base64 24`), the token vocab's devices sync with; also goes into each device's config | `inventory/host_vars/<host>.yml` | `vocab` |
 | `backup_passphrase` | Random string (`openssl rand -base64 32`), encrypts the Borg repositories on the NAS. Without it the backups can't be read: also keep a copy outside the homelab (see [backup.md](backup.md)) | `inventory/group_vars/all.yml` | `backup` |
+| `nas_become_password` | The DSM password of `svc-ansible`, the admin account Ansible connects with: DSM's sudo asks for it | `inventory/host_vars/nas.yml` | `deploy-nas.yml` (`backup_server`) |
 | `forgejo_secret_key` | 64 hex chars (`openssl rand -hex 32`), used by Forgejo to encrypt the secrets it stores in its database (OIDC client secret, 2FA) — can't be changed later | `inventory/group_vars/all.yml` | `compose_up` (forgejo) |
 
 > [!NOTE]

@@ -1,0 +1,45 @@
+---
+- name: List the hosts that back up to this NAS
+  ansible.builtin.set_fact:
+    backup_server_clients: >-
+      {{ groups['all'] | difference([inventory_hostname]) | sort
+         | map('extract', hostvars) | selectattr('backup_enabled', 'defined')
+         | selectattr('backup_enabled') | map(attribute='inventory_hostname') }}
+
+# roles/backup creates the key on each host: it must have been deployed there
+# once before
+- name: Read each host's Borg SSH key
+  ansible.builtin.slurp:
+    src: "{{ hostvars[item].backup_ssh_key | default('/root/.ssh/borg_ed25519') }}.pub"
+  delegate_to: "{{ item }}"
+  loop: "{{ backup_server_clients }}"
+  register: backup_server_keys
+
+# No mode: it's in a shared folder whose permissions are DSM ACLs, which a
+# chmod would break
+- name: Create the repositories' directory # noqa: risky-file-permissions
+  ansible.builtin.file:
+    path: "{{ backup_server_base }}"
+    state: directory
+    owner: "{{ backup_server_user }}"
+    group: users
+
+# Strict permissions, or sshd ignores authorized_keys. The home itself is left
+# alone: DSM manages its ACLs.
+- name: Create the Borg user's SSH directory
+  ansible.builtin.file:
+    path: "{{ backup_server_home }}/.ssh"
+    state: directory
+    owner: "{{ backup_server_user }}"
+    group: users
+    mode: '700'
+
+# The whole file: a host removed from the inventory, or whose backups are
+# turned off, loses its access
+- name: Authorize each host's key, restricted to borg serve in its directory
+  ansible.builtin.template:
+    src: authorized_keys.j2
+    dest: "{{ backup_server_home }}/.ssh/authorized_keys"
+    owner: "{{ backup_server_user }}"
+    group: users
+    mode: '600'

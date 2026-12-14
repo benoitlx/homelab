@@ -1,0 +1,9 @@
+---
+# The Synology NAS: DSM isn't a regular Debian, so the other playbooks leave
+# the synology group alone. Only what's safe to manage on DSM lives here.
+- name: NAS - Borg repositories
+  hosts: synology
+  become: true
+  gather_facts: false
+  roles:
+    - backup_server

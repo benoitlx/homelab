@@ -1,9 +1,16 @@
+{% set allowed_ips = site.allowed_ips | default([]) %}
 {{ site.name }}.{{ public_base_domain }} {
-{% if site.tailnet_only | default(true) %}
+{% if site.tailnet_only | default(true) or allowed_ips %}
+{% if allowed_ips %}
+    # Only the tailnet and allowed_ips: connections from anywhere else are
+    # dropped
+{% else %}
     # Tailnet only: the DNS record points to this host's tailnet IP, and
     # connections from anywhere else are dropped
-    @outside_tailnet not remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48
-    abort @outside_tailnet
+{% endif %}
+    @not_allowed not remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48{% for ip in allowed_ips %} {{ ip }}{% endfor %}
+
+    abort @not_allowed
 
 {% endif %}
     reverse_proxy {{ hostvars[target_host].tailnet_name | default(target_host) }}.{{ headscale_base_domain }}:{{ site.port }}

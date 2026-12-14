@@ -31,6 +31,10 @@ playbook-deploy-services *ARGS: check-secrets (run_playbook "playbooks/deploy-se
 [group('playbooks')]
 playbook-deploy-control-server *ARGS: check-secrets (run_playbook "playbooks/deploy-control-server.yml" ARGS)
 
+# Prepare the Synology NAS: Borg repositories and the hosts' backup keys
+[group('playbooks')]
+playbook-deploy-nas *ARGS: check-secrets (run_playbook "playbooks/deploy-nas.yml" ARGS)
+
 
 # First-ever deployment sequence, before Vaultwarden exists - see docs/bootstrap.md
 
