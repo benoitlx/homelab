@@ -305,6 +305,12 @@ caddy_host_sites:
     tailnet_only: true
 ```
 
+A `caddy_host_sites` entry is tailnet only by default. To also let a few
+public addresses in (the DNS record then points to the VPS's public IP), list
+them in `allowed_ips`: everything else is still dropped. Glance's check then
+comes from the home's public IP and is refused too: hide the entry from the
+dashboard with `dashboard: false`.
+
 Deploy both playbooks, and add a DNS A record `vocab.<your-domain>` pointing
 to the VPS's tailnet IP (like Headplane's):
 

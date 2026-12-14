@@ -58,19 +58,23 @@ variables in `inventory/group_vars/all.yml`.
    `authorized_keys` restriction below is what limits it to Borg.
 4. **Turn on SSH:** Control Panel > Terminal & SNMP > Enable SSH service. In
    Control Panel > User & Group > Advanced, turn on the user home service.
-5. **Create the repository directory and `svc-borg`'s SSH directory**, over
-   SSH as an admin. The permissions must be strict, or DSM's sshd ignores
-   `authorized_keys`:
-   ```bash
-   sudo mkdir -p /volume1/01_backup/borg
-   sudo chown svc-borg:users /volume1/01_backup/borg
+5. **Let Ansible in.** `playbooks/deploy-nas.yml` (`just playbook-deploy-nas`)
+   creates the repositories' directory and writes `svc-borg`'s
+   `authorized_keys`. It connects as `svc-ansible`, a dedicated user in the
+   **administrators** group (the only one DSM lets in over SSH), which needs:
+   - like `svc-borg`, nothing ticked on the `homes` line, so it gets its home;
+   - your SSH public key in its `~/.ssh/authorized_keys` (home 755 at most,
+     `.ssh` 700, the file 600);
+   - a long random password, in the Vaultwarden item `nas_become_password`:
+     DSM's sudo asks for it, and a sudoers rule without password would be
+     wiped by a DSM update;
+   - no password expiry, or Ansible gets locked out the day it expires.
 
-   sudo mkdir -p /var/services/homes/svc-borg/.ssh
-   sudo touch /var/services/homes/svc-borg/.ssh/authorized_keys
-   sudo chmod 755 /var/services/homes/svc-borg
-   sudo chmod 700 /var/services/homes/svc-borg/.ssh
-   sudo chmod 600 /var/services/homes/svc-borg/.ssh/authorized_keys
-   sudo chown -R svc-borg:users /var/services/homes/svc-borg/.ssh
+   In the inventory, the NAS goes in its own `[synology]` group, which the
+   other playbooks skip, with `ansible_user` set in its host_vars:
+   ```ini
+   [synology]
+   nas ansible_host=nas.ts.domainedesalais.fr
    ```
 6. **Take snapshots of `01_backup`** with Snapshot Replication, every day, kept
    for a few weeks. A compromised host could delete its own archives through
@@ -95,14 +99,15 @@ just playbook-deploy-services --limit pi4
 just playbook-deploy-control-server
 ```
 
-The first run can't reach the repository yet. Each host prints its public
-key, `ssh-ed25519 … borgmatic@<host>`. Add one line per host to
-`/var/services/homes/svc-borg/.ssh/authorized_keys` on the NAS. The command
-restricts the key to Borg, in its own directory:
+The first run creates each host's Borg key, but can't reach the repository
+yet. Authorize the keys on the NAS: the playbook reads them from the hosts and
+writes one line per host in `svc-borg`'s `authorized_keys`, restricted to
+`borg serve` in that host's directory (`/volume1/01_backup/borg/<host>`).
+A host that's removed, or whose backups are turned off, loses its access at
+the next run.
 
-```
-command="/usr/local/bin/borg serve --restrict-to-path /volume1/01_backup/borg/pi4",restrict ssh-ed25519 AAAA… borgmatic@pi4
-command="/usr/local/bin/borg serve --restrict-to-path /volume1/01_backup/borg/vps",restrict ssh-ed25519 AAAA… borgmatic@vps
+```bash
+just playbook-deploy-nas
 ```
 
 Deploy again: the repository is created this time. Then run the first backup

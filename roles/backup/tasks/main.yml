@@ -120,5 +120,4 @@
       ansible.builtin.debug:
         msg:
           - "The repository can't be reached yet: {{ backup_repo_create.stderr_lines | default([]) | last | default('') }}"
-          - "Add this key to the NAS (docs/backup.md), then deploy again:"
-          - "{{ backup_ssh_keypair.public_key }} {{ backup_ssh_keypair.comment }}"
+          - "Authorize this host's key on the NAS with `just playbook-deploy-nas`, then deploy again (docs/backup.md)"

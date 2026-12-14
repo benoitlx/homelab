@@ -30,6 +30,9 @@
     lolcat --force-color --seed {{ 65535 | random(seed=inventory_hostname) }}
   delegate_to: localhost
   become: false
+  # Only prints the banner: also run in check mode, or the diff shows an empty
+  # MOTD
+  check_mode: false
   register: common_motd
   changed_when: common_motd.rc != 0
   ignore_errors: true

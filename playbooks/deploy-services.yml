@@ -1,11 +1,11 @@
 - name: Common
-  hosts: all
+  hosts: all:!synology
   become: true
   roles:
     - common
 
 - name: Servers
-  hosts: all:!control_server
+  hosts: all:!control_server:!synology
   become: true
 
   pre_tasks:

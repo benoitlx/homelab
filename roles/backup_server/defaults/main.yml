@@ -1,0 +1,13 @@
+---
+# Receiving end of roles/backup, on the NAS: one Borg repository directory per
+# host with backup_enabled, and svc-borg's authorized_keys, where each host's
+# key may only run `borg serve` in its own directory.
+
+# Same values as roles/backup (backup_repo_*): set those in group_vars/all.yml
+# to change them, both roles read them
+backup_server_user: "{{ backup_repo_user | default('svc-borg') }}"
+backup_server_base: "{{ backup_repo_base | default('/volume1/01_backup/borg') }}"
+backup_server_borg: "{{ backup_remote_path | default('/usr/local/bin/borg') }}"
+
+# DSM's user home service puts every home here
+backup_server_home: "/var/services/homes/{{ backup_server_user }}"
