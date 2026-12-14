@@ -59,6 +59,6 @@ services:
 
 volumes:
   zitadel-db-data:
-    # Named volume, not a /home/ansible bind mount: Postgres's image runs as
+    # Named volume, not a {{ compose_up_base_dir }} bind mount: Postgres's image runs as
     # a non-root uid, and Docker only aligns ownership automatically for
     # named volumes, not host-directory bind mounts.

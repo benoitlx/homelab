@@ -1,28 +1,22 @@
-# include:
-#   - ts-service.yml
-# 
+include:
+  - ts-service.yml
+{% if not item.public and (item.headscale_node | default(true)) and (item.tls | default(true)) %}
+  - caddy-sidecar.yml
+{% endif %}
+
 services:
   jellyfin:
     container_name: jellyfin
     image: jellyfin/jellyfin:10.11.11
     volumes:
-      - /home/ansible/jellyfin/config:/config
-      - /home/bleroux/Videos/shows:/data/tvshows:rw
-      - /mnt/disk3/shows:/data/tvshows2:rw
-      - /home/bleroux/Videos/movies:/data/movies:rw
-      - /mnt/disk3/film:/data/movies2:rw
-      - /home/bleroux/Music:/data/music:rw
+      - {{ compose_up_base_dir }}/{{ item.file }}/config:/config
+      - {{ compose_up_base_dir }}/{{ item.file }}/cache:/cache
+      - /volume1/30_media/musiques:/data/music:ro
+      - /volume1/30_media/series:/data/series:ro
+      - /volume1/30_media/films:/data/films:ro
+    devices:
+      - /dev/dri:/dev/dri
     restart: unless-stopped
-    ports:
-      - 8096:8096
-    # network_mode: service:netns
-    # depends_on:
-    #   - ts-sidecar
-    runtime: nvidia
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
+    network_mode: service:netns
+    depends_on:
+      - ts-sidecar

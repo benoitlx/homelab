@@ -1,3 +1,10 @@
+# With the pip of the Python running the module (ansible_python_interpreter).
+# Run each time: an update of the NAS's Python package drops it
+- name: Install the requests library for the Docker modules
+  ansible.builtin.pip:
+    name: "requests=={{ compose_up_requests_version }}"
+  when: compose_up_install_requests
+
 - name: Normalize service definitions (default file/public/headscale_node/tls)
   ansible.builtin.set_fact:
     compose_up_services_normalized: >-
@@ -38,7 +45,7 @@
 
 - name: Create Compose Directories
   ansible.builtin.file:
-    path: /home/ansible/{{ item.file }}/
+    path: "{{ compose_up_base_dir }}/{{ item.file }}/"
     state: directory
     owner: root
     group: root
@@ -49,7 +56,7 @@
 
 - name: Create Config Directories
   ansible.builtin.file:
-    path: /home/ansible/{{ item.file }}/config/
+    path: "{{ compose_up_base_dir }}/{{ item.file }}/config/"
     state: directory
     owner: root
     group: root
@@ -62,7 +69,7 @@
 # any other mode would flip back after each sidecar restart
 - name: Create Tailscale State Directories
   ansible.builtin.file:
-    path: /home/ansible/{{ item.file }}/ts/state/
+    path: "{{ compose_up_base_dir }}/{{ item.file }}/ts/state/"
     state: directory
     owner: root
     group: root
@@ -93,7 +100,7 @@
   diff: false # the rendered file contains secrets
   ansible.builtin.template:
     src: templates/{{ item.file }}/{{ item.file }}.yml.j2
-    dest: /home/ansible/{{ item.file }}/docker-compose.yml
+    dest: "{{ compose_up_base_dir }}/{{ item.file }}/docker-compose.yml"
     owner: root
     group: root
     mode: '664'
@@ -119,7 +126,7 @@
 
 - name: Deploy dockers
   community.docker.docker_compose_v2:
-    project_src: /home/ansible/{{ item.file }}/
+    project_src: "{{ compose_up_base_dir }}/{{ item.file }}/"
     files:
       - "docker-compose.yml"
   loop: "{{ compose_up_services_normalized | default([], true) }}"
@@ -130,7 +137,7 @@
 # template module does: restart it to load the new links
 - name: Restart Glance to load its new config
   community.docker.docker_compose_v2:
-    project_src: /home/ansible/{{ item.item.file }}/
+    project_src: "{{ compose_up_base_dir }}/{{ item.item.file }}/"
     files:
       - "docker-compose.yml"
     services:

@@ -12,7 +12,7 @@ services:
     image: codeberg.org/forgejo/forgejo:17.0.3
     volumes:
       # Repositories, the SQLite database, app.ini and the SSH host keys
-      - /home/ansible/{{ item.file }}/config:/data
+      - {{ compose_up_base_dir }}/{{ item.file }}/config:/data
     environment:
       USER_UID: 1000
       USER_GID: 1000

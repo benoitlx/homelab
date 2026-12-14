@@ -6,7 +6,7 @@ services:
     container_name: ollama
     image: ollama/ollama:0.40.22
     volumes:
-      - /home/ansible/{{ item.file }}/config/ollama/ollama:/root/.ollama
+      - {{ compose_up_base_dir }}/{{ item.file }}/config/ollama/ollama:/root/.ollama
     tty: true
     restart: unless-stopped
     environment:
@@ -26,7 +26,7 @@ services:
     container_name: ollama-webui
     image: ghcr.io/open-webui/open-webui:v0.14.0
     volumes:
-      - /home/ansible/{{ item.file }}/config/ollama/ollama-webui:/app/backend/data
+      - {{ compose_up_base_dir }}/{{ item.file }}/config/ollama/ollama-webui:/app/backend/data
     environment: # https://docs.openwebui.com/getting-started/env-configuration#default_models
       - ENV=dev
       - WEBUI_NAME=benoitlx's AI
@@ -49,7 +49,7 @@ services:
       - WHISPER_MODEL=medium
       - WHISPER_LANG=en # optional
     volumes:
-      - /home/ansible/{{ item.file }}/config/whisper:/config
+      - {{ compose_up_base_dir }}/{{ item.file }}/config/whisper:/config
     restart: unless-stopped
     runtime: nvidia
     deploy:
@@ -77,7 +77,7 @@ services:
       # - PIPER_SPEAKER=0 #optional
       # - PIPER_PROCS=1 #optional
     volumes:
-      - /home/ansible/{{ item.file }}/config/piper:/config
+      - {{ compose_up_base_dir }}/{{ item.file }}/config/piper:/config
     restart: unless-stopped
     network_mode: service:netns
     depends_on:

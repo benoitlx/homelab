@@ -8,7 +8,7 @@ services:
     container_name: node-red 
     image: nodered/node-red:5.0.10
     volumes:
-      - /home/ansible/{{ item.file }}/config:/data
+      - {{ compose_up_base_dir }}/{{ item.file }}/config:/data
     environment:
       - TZ=Europe/Paris
     restart: unless-stopped

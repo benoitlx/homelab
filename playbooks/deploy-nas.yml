@@ -7,3 +7,12 @@
   gather_facts: false
   roles:
     - backup_server
+
+- name: NAS - Docker services
+  hosts: synology
+  become: true
+  gather_facts: true
+  environment:
+    PATH: /usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+  roles:
+    - compose_up

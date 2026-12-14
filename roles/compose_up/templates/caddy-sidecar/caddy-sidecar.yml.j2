@@ -5,7 +5,7 @@ services:
     network_mode: service:netns
     volumes:
       - caddy_volume:/data
-      - /home/ansible/{{ item.file }}/Caddyfile:/etc/caddy/Caddyfile:ro
+      - {{ compose_up_base_dir }}/{{ item.file }}/Caddyfile:/etc/caddy/Caddyfile:ro
     environment:
       - CADDY_OVH_APPLICATION_KEY={{ caddy_ovh_application_key }}
       - CADDY_OVH_APPLICATION_SECRET={{ caddy_ovh_application_secret }}

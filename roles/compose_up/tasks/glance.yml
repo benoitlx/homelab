@@ -45,7 +45,7 @@
 - name: Render Glance's config
   ansible.builtin.template:
     src: templates/glance/glance-config.yml.j2
-    dest: /home/ansible/{{ item.file }}/config/glance.yml
+    dest: "{{ compose_up_base_dir }}/{{ item.file }}/config/glance.yml"
     owner: root
     group: root
     mode: '644'

@@ -6,7 +6,7 @@ services:
     container_name: jellyseerr
     image: fallenbagel/jellyseerr:2.7.3
     volumes:
-      - /home/ansible/{{ item.file }}/config:/app/config
+      - {{ compose_up_base_dir }}/{{ item.file }}/config:/app/config
     environment:
       - TZ=Europe/Paris
     restart: unless-stopped

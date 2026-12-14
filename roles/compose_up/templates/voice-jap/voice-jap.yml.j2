@@ -12,7 +12,7 @@ services:
       - WHISPER_MODEL=medium
       - WHISPER_LANG=jp # optional
     volumes:
-      - /home/ansible/{{ item.file }}/config/whisper:/config
+      - {{ compose_up_base_dir }}/{{ item.file }}/config/whisper:/config
     restart: unless-stopped
     runtime: nvidia
     deploy:
@@ -30,7 +30,7 @@ services:
     image: voicevox/voicevox_engine:nvidia-0.26.2
     container_name: voicevox 
     volumes:
-      - /home/ansible/{{ item.file }}/config/voicevox:/config
+      - {{ compose_up_base_dir }}/{{ item.file }}/config/voicevox:/config
     restart: unless-stopped
     runtime: nvidia
     deploy:

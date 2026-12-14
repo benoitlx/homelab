@@ -6,7 +6,7 @@
 
 - name: Ensure the Caddy+OVH-DNS build context exists
   ansible.builtin.file:
-    path: /home/ansible/.caddy-ovh-build
+    path: "{{ compose_up_base_dir }}/.caddy-ovh-build"
     state: directory
     owner: root
     group: root
@@ -15,7 +15,7 @@
 - name: Copy the Caddy+OVH-DNS Dockerfile
   ansible.builtin.copy:
     src: templates/caddy-sidecar/Dockerfile
-    dest: /home/ansible/.caddy-ovh-build/Dockerfile
+    dest: "{{ compose_up_base_dir }}/.caddy-ovh-build/Dockerfile"
     owner: root
     group: root
     mode: '644'
@@ -26,4 +26,4 @@
     tag: "{{ compose_up_caddy_image_tag }}"
     source: build
     build:
-      path: /home/ansible/.caddy-ovh-build
+      path: "{{ compose_up_base_dir }}/.caddy-ovh-build"

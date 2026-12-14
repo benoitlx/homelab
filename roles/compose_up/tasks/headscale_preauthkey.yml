@@ -10,7 +10,7 @@
 
 - name: Check for existing Tailscale state for {{ item.name }}
   ansible.builtin.stat:
-    path: "/home/ansible/{{ item.file }}/ts/state/tailscaled.state"
+    path: "{{ compose_up_base_dir }}/{{ item.file }}/ts/state/tailscaled.state"
   register: compose_up_ts_state
 
 - name: Mint a tagged Headscale pre-auth key for {{ item.name }}
@@ -39,7 +39,7 @@
   diff: false # the rendered file contains secrets
   ansible.builtin.template:
     src: "templates/{{ item.file }}/{{ item.file }}.yml.j2"
-    dest: "/home/ansible/{{ item.file }}/docker-compose.yml"
+    dest: "{{ compose_up_base_dir }}/{{ item.file }}/docker-compose.yml"
     owner: root
     group: root
     mode: '664'
@@ -51,7 +51,7 @@
   diff: false # the rendered file contains secrets
   ansible.builtin.template:
     src: templates/ts-service/ts-service.yml.j2
-    dest: "/home/ansible/{{ item.file }}/ts-service.yml"
+    dest: "{{ compose_up_base_dir }}/{{ item.file }}/ts-service.yml"
     owner: root
     group: root
     mode: '664'
