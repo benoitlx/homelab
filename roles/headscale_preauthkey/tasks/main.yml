@@ -10,6 +10,9 @@
 # the public headscale_server_url. The user id lookup is cached in a fact
 # for the remainder of the run, so it only happens once per host even
 # across multiple callers/loop iterations.
+#
+# In check mode no key is created (the uri module can't simulate a POST): the
+# caller gets a placeholder, so the rest of the run can still show its diff.
 
 - name: Look up the Headscale user id for {{ headscale_preauthkey_user }}
   ansible.builtin.uri:
@@ -20,6 +23,8 @@
   delegate_to: localhost
   become: false
   no_log: true
+  # A read-only GET: also run in check mode, where uri would skip it
+  check_mode: false
   when: headscale_preauthkey_user_id is not defined
 
 - name: Cache the Headscale user id for this run
@@ -45,8 +50,11 @@
   delegate_to: localhost
   become: false
   no_log: true
+  when: not ansible_check_mode
 
 - name: Expose the freshly minted key
   ansible.builtin.set_fact:
-    headscale_preauthkey_key: "{{ headscale_preauthkey_created.json.preAuthKey.key }}"
+    headscale_preauthkey_key: >-
+      {{ 'check-mode-placeholder' if ansible_check_mode
+         else headscale_preauthkey_created.json.preAuthKey.key }}
   no_log: true

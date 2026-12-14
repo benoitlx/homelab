@@ -13,6 +13,14 @@ compose_up_install_requests: false
 # renovate: datasource=pypi depName=requests
 compose_up_requests_version: "2.34.2"
 
+# The arrs service (templates/arrs): the media share it downloads into and
+# sorts (films/, series/, telechargements/), and the user its containers write
+# as. No default for the user: set the UID/GID of a dedicated account with
+# write access to the share only (on the NAS: svc-arr, `id svc-arr`)
+compose_up_arrs_media_dir: /volume1/30_media
+# compose_up_arrs_puid:
+# compose_up_arrs_pgid:
+
 # Lifetime of a freshly minted pre-auth key. Only needs to survive long enough
 # for the sidecar's very first registration, since restarts of an already
 # registered node don't re-consume it.
