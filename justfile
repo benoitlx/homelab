@@ -25,11 +25,11 @@ playbook-create-ansible-user *ARGS: (run_playbook "playbooks/create-ansible-user
 
 # Run the main playbook that configures our infrastructure
 [group('playbooks')]
-playbook-deploy-services *ARGS: (run_playbook "playbooks/deploy-services.yml" ARGS)
+playbook-deploy-services *ARGS: check-secrets (run_playbook "playbooks/deploy-services.yml" ARGS)
 
 # Provision the control-server (headscale, headplane, caddy, fail2ban)
 [group('playbooks')]
-playbook-deploy-control-server *ARGS: (run_playbook "playbooks/deploy-control-server.yml" ARGS)
+playbook-deploy-control-server *ARGS: check-secrets (run_playbook "playbooks/deploy-control-server.yml" ARGS)
 
 
 # First-ever deployment sequence, before Vaultwarden exists - see docs/bootstrap.md
