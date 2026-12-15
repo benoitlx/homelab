@@ -23,5 +23,10 @@
             consumer_key {env.CADDY_OVH_CONSUMER_KEY}
         }
     }
+{% set caddy_extra = role_path ~ '/templates/' ~ item.file ~ '/caddy_extra.caddy' %}
+{% if caddy_extra is file %}
+    {{ lookup('ansible.builtin.file', caddy_extra) | indent(4) }}
+
+{% endif %}
     reverse_proxy localhost:{{ caddy_port }}
 }
