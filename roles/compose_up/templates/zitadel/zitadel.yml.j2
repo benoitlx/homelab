@@ -43,6 +43,9 @@ services:
       # (/ui/v2/login) — this repo's Caddy sidecar only forwards to a single
       # port per service, so keep the classic UI bundled in this container.
       ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED: false
+    # The image has no /tmp, where uploads (avatars, logos) are buffered
+    tmpfs:
+      - /tmp
     restart: unless-stopped
     network_mode: service:netns
     depends_on:
