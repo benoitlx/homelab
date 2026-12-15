@@ -7,7 +7,7 @@ include:
 services:
   jellyfin:
     container_name: jellyfin
-    image: jellyfin/jellyfin:10.11.11
+    image: jellyfin/jellyfin:12.4
     volumes:
       - {{ compose_up_base_dir }}/{{ item.file }}/config:/config
       - {{ compose_up_base_dir }}/{{ item.file }}/cache:/cache
