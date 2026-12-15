@@ -27,3 +27,7 @@ ansible-lint.sarif.json
 
 # Galaxy roles
 roles/artis3n.tailscale/
+
+# Python bytecode (filter plugins, scripts)
+__pycache__/
+*.pyc

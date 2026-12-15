@@ -1,0 +1,67 @@
+---
+# A node's tags are fixed by its pre-auth key when it registers, so nodes
+# registered before a tag change (or before the per-service tags existed)
+# would keep the old ones. Every service node (given name = service name)
+# gets exactly tag:svc-<name> plus its inventory tags, every machine of
+# headscale_tagged_machines exactly tag:<name>; nodes that don't exist yet are
+# left to compose_up. Tagging a user's node hands it over to the tags: it no
+# longer counts as that user's device (autogroup:member).
+
+- name: Read the tailnet's nodes
+  ansible.builtin.command: headscale nodes list -o json
+  register: headscale_nodes_list
+  changed_when: false
+  check_mode: false
+
+- name: Work out which nodes have the wrong tags
+  ansible.builtin.set_fact:
+    headscale_tag_fixes: >-
+      {%- set ns = namespace(fixes=[], wanted={}) -%}
+      {%- for host in groups['all'] -%}
+      {%-   for svc in hostvars[host].services | default([], true) if svc.headscale_node | default(true) -%}
+      {%-     set ns.wanted = ns.wanted | combine({svc.name:
+                (['tag:svc-' ~ svc.name] + (svc.tags | default([]) | map('regex_replace', '^', 'tag:') | list)) | unique | sort}) -%}
+      {%-   endfor -%}
+      {%- endfor -%}
+      {%- for machine in headscale_tagged_machines -%}
+      {%-   set ns.wanted = ns.wanted | combine({machine: ['tag:' ~ machine]}) -%}
+      {%- endfor -%}
+      {%- for node in headscale_nodes_list.stdout | from_json if node.given_name in ns.wanted -%}
+      {%-   set want = ns.wanted[node.given_name] -%}
+      {%-   set have = ((node.tags | default([], true)) + (node.forced_tags | default([], true))
+                       + (node.valid_tags | default([], true))) | unique | sort -%}
+      {%-   if have != want -%}
+      {%-     set ns.fixes = ns.fixes + [{'id': node.id, 'name': node.given_name, 'have': have, 'want': want}] -%}
+      {%-   endif -%}
+      {%- endfor -%}
+      {{ ns.fixes }}
+
+- name: Set the nodes' tags
+  ansible.builtin.command: >-
+    headscale nodes tag --identifier {{ item.id }} --tags {{ item.want | join(',') }}
+  loop: "{{ headscale_tag_fixes }}"
+  loop_control:
+    label: "{{ item.name }}: {{ item.have | join(',') }} -> {{ item.want | join(',') }}"
+  changed_when: true
+
+- name: Check that the tags were replaced, not added to
+  when: headscale_tag_fixes | length > 0
+  block:
+    - name: Read the nodes again
+      ansible.builtin.command: headscale nodes list -o json
+      register: headscale_nodes_after
+      changed_when: false
+
+    - name: Compare with the inventory
+      vars:
+        node: "{{ headscale_nodes_after.stdout | from_json | selectattr('id', 'equalto', item.id) | first }}"
+        have: >-
+          {{ ((node.tags | default([], true)) + (node.forced_tags | default([], true))
+              + (node.valid_tags | default([], true))) | unique | sort }}
+      ansible.builtin.assert:
+        that: have == item.want
+        fail_msg: "{{ item.name }} has {{ have | join(',') }} instead of {{ item.want | join(',') }}"
+        quiet: true
+      loop: "{{ headscale_tag_fixes }}"
+      loop_control:
+        label: "{{ item.name }}"

@@ -1,0 +1,8 @@
+---
+# Ports other tailnet nodes reach directly, by name (`reaches` in the
+# inventory, roles/headscale/filter_plugins/tailnet_policy.py): the web UIs
+# and APIs, no Caddy in front
+radarr: 7878
+sonarr: 8989
+prowlarr: 9696
+qbittorrent: 8080

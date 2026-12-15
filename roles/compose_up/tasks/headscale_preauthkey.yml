@@ -23,7 +23,7 @@
         headscale_preauthkey_api_key: "{{ lookup('pipe', 'rbw get --field notes headscale_api_key') }}"
         headscale_preauthkey_user: "{{ compose_up_headscale_user }}"
         headscale_preauthkey_expiration_seconds: "{{ compose_up_preauthkey_expiration_seconds }}"
-        headscale_preauthkey_tags: "{{ (item.tags | default([])) + [inventory_hostname.split('.')[0]] }}"
+        headscale_preauthkey_tags: "{{ ['svc-' ~ item.name] + (item.tags | default([])) }}"
 
     - name: Use the freshly minted key for this node
       ansible.builtin.set_fact:

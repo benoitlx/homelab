@@ -8,6 +8,13 @@ headscale_db_path: "/var/lib/headscale/db.sqlite"
 headscale_noise_private_key_path: "/var/lib/headscale/noise_private.key"
 headscale_acl_policy_path: "/etc/headscale/acl-policy.hujson"
 
+# Machines outside the inventory (or not registered by Ansible) whose node is
+# given tag:<name>, kept in sync by tasks/sync_tags.yml, so that they aren't
+# counted with people's devices (autogroup:member). Their node's name in
+# Headscale. A machine that is also an inventory host gets its rules from that
+# host's `reaches`; the others open nothing.
+headscale_tagged_machines: []
+
 # Group and mode of config.yaml. The control-server playbook sets them to
 # headplane/0660 so that Headplane can read and edit the config; keeping them
 # in this role avoids a change (and a headscale restart) on every deploy.
