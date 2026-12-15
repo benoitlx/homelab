@@ -157,6 +157,23 @@
     label: "{{ item.name }}"
   when: item.headscale_node
 
+# ts-sidecar's own resolv.conf (see templates/ts-service). Only created:
+# tailscaled rewrites it once up
+- name: Create Tailscale sidecars' resolv.conf
+  ansible.builtin.copy:
+    content: |
+      nameserver 127.0.0.11
+      options ndots:0
+    dest: "{{ compose_up_base_dir }}/{{ item.file }}/ts/resolv.conf"
+    force: false
+    owner: root
+    group: root
+    mode: '644'
+  loop: "{{ compose_up_services_normalized | default([], true) }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: item.headscale_node
+
 - name: Set up shared Caddy sidecar infrastructure
   ansible.builtin.include_tasks: caddy_infra.yml
   when: >-
