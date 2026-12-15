@@ -28,7 +28,9 @@
          + ['--name', 'Zitadel', '--provider', 'openidConnect',
             '--key', forgejo_client_id, '--secret', forgejo_client_secret,
             '--auto-discover-url', 'https://' + zitadel_domain + '/.well-known/openid-configuration',
-            '--scopes', 'email', '--scopes', 'profile'] }}
+            '--scopes', 'email', '--scopes', 'profile',
+            '--group-claim-name', 'groups',
+            '--admin-group', compose_up_forgejo_oidc_admin_group] }}
   # Updating re-applies the same values on every run, so only creating counts
   # as a change
   changed_when: compose_up_forgejo_auth_id | length == 0

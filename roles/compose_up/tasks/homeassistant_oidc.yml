@@ -1,0 +1,63 @@
+---
+# Home Assistant's sign-in with Zitadel, through the hass-oidc-auth custom
+# integration. Only its own file is managed here: configuration.yaml, written
+# by hand, just gets the line that includes it
+- name: Find Home Assistant's service
+  ansible.builtin.set_fact:
+    compose_up_homeassistant_dir: >-
+      {{ compose_up_base_dir }}/{{ (compose_up_services_normalized
+         | selectattr('file', 'equalto', 'homeassistant') | first).file }}/config
+
+# Home Assistant writes it at its first start
+- name: Wait for Home Assistant's configuration.yaml
+  ansible.builtin.wait_for:
+    path: "{{ compose_up_homeassistant_dir }}/configuration.yaml"
+    timeout: 120
+
+- name: Render Home Assistant's OIDC settings
+  diff: false # the rendered file contains the client secret
+  ansible.builtin.template:
+    src: templates/homeassistant/auth_oidc.yaml.j2
+    dest: "{{ compose_up_homeassistant_dir }}/auth_oidc.yaml"
+    owner: root
+    group: root
+    mode: '600'
+  register: compose_up_homeassistant_oidc_file
+
+# An auth_oidc block written by hand spans several lines: replace it whole
+# (key, then its indented or blank lines), lineinfile would only change its
+# first line. The backup next to it holds the old block, secret included:
+# delete it once Home Assistant runs fine
+- name: Replace an auth_oidc block in configuration.yaml by the include
+  ansible.builtin.replace:
+    path: "{{ compose_up_homeassistant_dir }}/configuration.yaml"
+    regexp: '^auth_oidc:[^\n]*\n(?:(?:[ \t]+[^\n]*)?\n)*'
+    replace: "auth_oidc: !include auth_oidc.yaml\n\n"
+    backup: true
+  register: compose_up_homeassistant_oidc_block
+
+- name: Include the OIDC settings from configuration.yaml
+  ansible.builtin.lineinfile:
+    path: "{{ compose_up_homeassistant_dir }}/configuration.yaml"
+    regexp: '^auth_oidc:'
+    line: "auth_oidc: !include auth_oidc.yaml"
+    backup: true
+  register: compose_up_homeassistant_oidc_line
+
+- name: Restart Home Assistant if its OIDC settings changed
+  when: >-
+    compose_up_homeassistant_oidc_file is changed
+    or compose_up_homeassistant_oidc_block is changed
+    or compose_up_homeassistant_oidc_line is changed
+  block:
+    # A broken configuration.yaml would keep Home Assistant from starting:
+    # check it first, the running instance keeps the old one meanwhile
+    - name: Check Home Assistant's configuration
+      ansible.builtin.command:
+        cmd: docker exec homeassistant python -m homeassistant --script check_config -c /config
+      changed_when: false
+
+    - name: Restart Home Assistant
+      ansible.builtin.command:
+        cmd: docker restart homeassistant
+      changed_when: true
