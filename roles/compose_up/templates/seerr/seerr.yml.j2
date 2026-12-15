@@ -1,0 +1,27 @@
+include:
+  - ts-service.yml
+{% if not item.public and (item.headscale_node | default(true)) and (item.tls | default(true)) %}
+  - caddy-sidecar.yml
+{% endif %}
+
+services:
+  # Requests for films and series, sent to Radarr and Sonarr. Sign-in with
+  # Zitadel is only in the preview-new-oidc tag for now (no version number:
+  # the digest pins it, and Renovate updates the digest), configured in
+  # settings.json (docs/seerr.md)
+  seerr:
+    container_name: seerr
+    image: ghcr.io/seerr-team/seerr:preview-new-oidc@sha256:2b714a6d17590b554d388d70adc6c4ea6507d9367c23eb42e4319693b55aa054
+    volumes:
+      - {{ compose_up_base_dir }}/{{ item.file }}/config/seerr:/app/config
+    environment:
+      TZ: Europe/Paris
+      PORT: 5055
+    deploy:
+      resources:
+        limits:
+          memory: 1000M
+    restart: unless-stopped
+    network_mode: service:netns
+    depends_on:
+      - ts-sidecar

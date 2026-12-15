@@ -47,6 +47,7 @@ compose_up_glance_apps:
   forgejo: {title: Forgejo, icon: "di:forgejo"}
   vocab: {title: Vocab, icon: "mdi:translate"}
   jellyfin: {title: Jellyfin, icon: "di:jellyfin"}
+  seerr: {title: Seerr, icon: "di:jellyseerr"}
 
 # Links that aren't services of this inventory: [{title, url, icon}]
 compose_up_glance_extra_sites: []
