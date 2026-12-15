@@ -15,6 +15,16 @@
   vars:
     item: "{{ caddy_item }}"
     caddy_port: "{{ compose_up_caddy_port }}"
+  register: compose_up_caddyfile
+
+# The Caddyfile is bind-mounted as a single file: the template module replaces
+# it with a new one, which the running sidecar never sees (it keeps the old
+# file open, and Caddy doesn't watch it). Restarted in tasks/main.yml
+- name: Note whether the Caddyfile changed for {{ caddy_item.name }}
+  ansible.builtin.set_fact:
+    compose_up_caddyfile_changed: >-
+      {{ compose_up_caddyfile_changed | default([])
+         + ([caddy_item] if compose_up_caddyfile is changed else []) }}
 
 - name: Render Caddy sidecar compose fragment for {{ caddy_item.name }}
   diff: false # the rendered file contains secrets

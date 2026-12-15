@@ -211,6 +211,20 @@
   loop_control:
     label: "{{ item.name }}"
 
+# Only the Caddy sidecar: the app and the netns container it shares stay up
+- name: Restart the Caddy sidecars whose Caddyfile changed
+  community.docker.docker_compose_v2:
+    project_src: "{{ compose_up_base_dir }}/{{ item.file }}/"
+    files:
+      - "docker-compose.yml"
+    services:
+      - caddy-sidecar
+    state: restarted
+  loop: "{{ compose_up_caddyfile_changed | default([]) }}"
+  when: not ansible_check_mode
+  loop_control:
+    label: "{{ item.name }}"
+
 # Glance only watches its config file until it's replaced, which is what the
 # template module does: restart it to load the new links
 - name: Restart Glance to load its new config
