@@ -1,0 +1,11 @@
+# Seerr's service worker breaks the sign-in with Zitadel: it intercepts the
+# page Zitadel sends back to (/login?code=…) and cuts it, so the code is never
+# exchanged. Serve instead a worker that unregisters itself (and replaces the
+# one already installed in browsers), with no fetch handler: it intercepts nothing
+header /sw.js {
+    Content-Type "application/javascript; charset=utf-8"
+    Cache-Control "no-store"
+}
+respond /sw.js `self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(self.registration.unregister()));
+` 200
