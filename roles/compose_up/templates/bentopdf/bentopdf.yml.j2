@@ -1,0 +1,20 @@
+include:
+  - ts-service.yml
+{% if not item.public and (item.headscale_node | default(true)) and (item.tls | default(true)) %}
+  - caddy-sidecar.yml
+{% endif %}
+
+services:
+  # A static site: the PDFs are processed in the visitor's browser, never
+  # uploaded. No accounts and no data, so it can be public
+  bentopdf:
+    container_name: bentopdf
+    image: ghcr.io/alam00000/bentopdf-simple:2.8.12
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    restart: unless-stopped
+    network_mode: service:netns
+    depends_on:
+      - ts-sidecar
