@@ -63,6 +63,9 @@ backup_service_specs:
   # Generated from the inventory
   glance:
     skip: true
+  # Static site, no data
+  bentopdf:
+    skip: true
 
 # Data outside the compose services, set in host_vars or group_vars:
 #   backup_extra_paths: [/var/lib/headplane]
