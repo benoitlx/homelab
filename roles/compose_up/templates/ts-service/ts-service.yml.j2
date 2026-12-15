@@ -41,6 +41,12 @@ services:
       - TS_ACCEPT_DNS=true
     volumes:
       - {{ compose_up_base_dir }}/{{ item.file }}/ts/state:/var/lib/tailscale
+      # Its own resolv.conf: with TS_ACCEPT_DNS, tailscaled rewrites it to
+      # point straight at 100.100.100.100. Containers joining netns all share
+      # netns' one, where Docker's resolver (127.0.0.11) must stay: it's what
+      # resolves the compose service names (Zitadel's "postgres"), and it
+      # forwards the rest to 100.100.100.100 anyway
+      - {{ compose_up_base_dir }}/{{ item.file }}/ts/resolv.conf:/etc/resolv.conf
     devices:
       - /dev/net/tun:/dev/net/tun
     cap_add:
