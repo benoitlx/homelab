@@ -80,34 +80,42 @@
   loop_control:
     label: "{{ item.name }}"
 
-# Other directories a template bind-mounts, listed in a dirs.yml next to it
-# ({dirs: [cache]}): Synology's Docker doesn't create a missing bind mount
-# source like Debian's does, it fails. Built as JSON: a template made of {% %}
-# blocks always renders to a string
+# Other directories a template bind-mounts, listed in a dirs.yml next to it:
+# Synology's Docker doesn't create a missing bind mount source like Debian's
+# does, it fails. An entry is a path relative to the service's directory, or
+# {path, owner, group} for an image that runs as a non-root user and must
+# write there ({dirs: [cache, {path: config/app, owner: 1000}]}). Built as
+# JSON: a template made of {% %} blocks always renders to a string
 - name: List the extra directories of the services' templates
   ansible.builtin.set_fact:
     compose_up_extra_dirs: "{{ compose_up_extra_dirs_json | from_json }}"
   vars:
     compose_up_extra_dirs_json: >-
-      {% set paths = [] %}
+      {% set dirs = [] %}
       {% for svc in compose_up_services_normalized | default([], true) %}
       {% set spec = role_path ~ '/templates/' ~ svc.file ~ '/dirs.yml' %}
       {% if spec is file %}
       {% for dir in (lookup('ansible.builtin.file', spec) | from_yaml).dirs %}
-      {% set _ = paths.append(compose_up_base_dir ~ '/' ~ svc.file ~ '/' ~ dir) %}
+      {% set dir = dir if dir is mapping else {'path': dir} %}
+      {% set _ = dirs.append({
+        'path': compose_up_base_dir ~ '/' ~ svc.file ~ '/' ~ dir.path,
+        'owner': dir.owner | default('root'),
+        'group': dir.group | default(dir.owner | default('root'))}) %}
       {% endfor %}
       {% endif %}
       {% endfor %}
-      {{ paths | to_json }}
+      {{ dirs | to_json }}
 
 - name: Create the extra directories of the services' templates
   ansible.builtin.file:
-    path: "{{ item }}"
+    path: "{{ item.path }}"
     state: directory
-    owner: root
-    group: root
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
     mode: '775'
   loop: "{{ compose_up_extra_dirs }}"
+  loop_control:
+    label: "{{ item.path }}"
 
 # 700 like tailscaled sets it on start (the node's private key is in there):
 # any other mode would flip back after each sidecar restart

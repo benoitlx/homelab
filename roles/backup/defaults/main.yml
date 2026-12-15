@@ -55,6 +55,9 @@ backup_service_specs:
       - config/gitea/repo-archive
   taskchampion:
     sqlite: [config/taskchampion-sync-server.sqlite3]
+  seerr:
+    sqlite: [config/seerr/db/db.sqlite3]
+    exclude: [config/seerr/logs, config/seerr/cache]
   zitadel:
     postgres: {container: zitadel-db, username: postgres}
   # Generated from the inventory

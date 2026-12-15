@@ -1,0 +1,7 @@
+---
+# Directories this template bind-mounts besides config/, created by the role
+# (tasks/main.yml). The image runs as its node user (UID 1000), which must
+# own its config: a subdirectory, since config/ itself is root's
+dirs:
+  - path: config/seerr
+    owner: 1000
