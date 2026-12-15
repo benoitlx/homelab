@@ -29,6 +29,16 @@ services:
       - TS_EXTRA_ARGS=--login-server={{ headscale_server_url }} --reset
       - TS_STATE_DIR=/var/lib/tailscale
       - TS_AUTH_ONCE=true
+      # Kernel networking (tailscale0 in this namespace), not the image's
+      # default userspace mode: there, tailscaled relays every incoming
+      # connection itself, so Caddy and the app see them all coming from
+      # 127.0.0.1 instead of the client's tailnet IP (no per-client logs, and
+      # a ban would lock everyone out)
+      - TS_USERSPACE={{ compose_up_tailscale_userspace | lower }}
+      # MagicDNS (100.100.100.100, the netns' DNS server) now answers from this
+      # tailscaled, not the host's: without the nameservers Headscale pushes,
+      # it fails on every name outside the tailnet (SERVFAIL)
+      - TS_ACCEPT_DNS=true
     volumes:
       - {{ compose_up_base_dir }}/{{ item.file }}/ts/state:/var/lib/tailscale
     devices:

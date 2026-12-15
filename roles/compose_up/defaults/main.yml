@@ -30,6 +30,11 @@ compose_up_forgejo_oidc_admin_group: forgejo-admin
 compose_up_homeassistant_oidc_user_group: home-user
 compose_up_homeassistant_oidc_admin_group: home-admin
 
+# Run the Tailscale sidecars in userspace mode: only for a host whose kernel
+# or Docker can't give them a tun device and its firewall rules (they then see
+# every client as 127.0.0.1, see templates/ts-service)
+compose_up_tailscale_userspace: false
+
 # Lifetime of a freshly minted pre-auth key. Only needs to survive long enough
 # for the sidecar's very first registration, since restarts of an already
 # registered node don't re-consume it.
