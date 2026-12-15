@@ -4,6 +4,14 @@
     # collide with the app's own port in this
     # shared network namespace.
     auto_https disable_redirects
+
+    # No HTTP/3: it doesn't get through to the sidecar over the tailnet
+    # (curl --http3-only times out where HTTP/2 answers), and browsers that
+    # switch to it from the Alt-Svc header (Firefox) get stalled and cut
+    # transfers: pages whose scripts never fully load, stuttering videos
+    servers {
+        protocols h1 h2
+    }
 }
 
 *.{{ public_base_domain }} {
