@@ -79,7 +79,7 @@ The control-server (Headscale, Caddy, fail2ban) and the rest of the machines are
 
 Ansible runs the system `ssh`, so `~/.ssh/config` applies to the playbooks too. From far away, when the direct tailnet path to the homelab is slow for uploads (every task uploads its module), a `ProxyJump` through the control server there can make deployments several times faster.
 
-To deploy a single compose service, add `-e compose_up_only=<service name>`.
+To deploy only some compose services, add `-e compose_up_only=<service name>`, or several names separated by commas (`-e compose_up_only=request,dash`).
 
 > [!NOTE]
 > Deploying for the very first time ? All secrets live in a self-hosted Vaultwarden vault, which is itself one of the services deployed by these playbooks, so there's a specific order to follow, see [docs/bootstrap.md](docs/bootstrap.md).
