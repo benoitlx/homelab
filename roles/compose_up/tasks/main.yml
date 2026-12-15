@@ -43,6 +43,21 @@
     compose_up_services_normalized | default([], true)
     | selectattr('file', 'equalto', 'forgejo') | list | length > 0
 
+- name: Check that the arrs' user is set
+  ansible.builtin.assert:
+    that:
+      - compose_up_arrs_puid is defined
+      - compose_up_arrs_pgid is defined
+      - compose_up_arrs_puid | int > 0
+    fail_msg: >-
+      Set compose_up_arrs_puid and compose_up_arrs_pgid to the UID and GID of
+      a dedicated user with write access to the media share only (on the NAS:
+      `id svc-arr`). Not root: the containers write wherever they're mounted.
+    quiet: true
+  when: >-
+    compose_up_services_normalized | default([], true)
+    | selectattr('file', 'equalto', 'arrs') | list | length > 0
+
 - name: Create Compose Directories
   ansible.builtin.file:
     path: "{{ compose_up_base_dir }}/{{ item.file }}/"
