@@ -1,0 +1,5 @@
+---
+# Ports other tailnet nodes reach directly, by name (`reaches` in the
+# inventory, roles/headscale/filter_plugins/tailnet_policy.py). 443 (Caddy)
+# needs no entry. Seerr, Radarr and Sonarr talk to Jellyfin's API here
+jellyfin: 8096

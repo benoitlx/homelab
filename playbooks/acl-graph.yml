@@ -1,0 +1,52 @@
+---
+# Renders the tailnet's ACL policy from the inventory into out/acl/, without
+# deploying anything, for scripts/acl_graph.py (`just acl-graph`). With
+# -e acl_graph_live=true, also fetches the policy Headscale is running.
+
+- name: Render the tailnet's ACL policy locally
+  hosts: control_server
+  gather_facts: false
+  vars:
+    acl_graph_dir: "{{ playbook_dir }}/../out/acl"
+  tasks:
+    - name: Work out the ACL rules from the inventory
+      ansible.builtin.include_role:
+        name: headscale
+        tasks_from: policy.yml
+
+    - name: Create the output directory
+      ansible.builtin.file:
+        path: "{{ acl_graph_dir }}"
+        state: directory
+        mode: '700'
+      delegate_to: localhost
+
+    - name: Render the policy
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../roles/headscale/templates/acl-policy.hujson.j2"
+        dest: "{{ acl_graph_dir }}/policy.hujson"
+        mode: '600'
+      delegate_to: localhost
+
+    - name: Save the port names, for the graph's labels
+      ansible.builtin.copy:
+        content: "{{ headscale_policy.labels | to_nice_json }}"
+        dest: "{{ acl_graph_dir }}/labels.json"
+        mode: '600'
+      delegate_to: localhost
+
+    - name: Fetch the policy Headscale is running
+      when: acl_graph_live | default(false) | bool
+      block:
+        - name: Read the live policy
+          ansible.builtin.command: headscale policy get
+          become: true
+          register: acl_graph_live_policy
+          changed_when: false
+
+        - name: Save the live policy
+          ansible.builtin.copy:
+            content: "{{ acl_graph_live_policy.stdout }}"
+            dest: "{{ acl_graph_dir }}/live.hujson"
+            mode: '600'
+          delegate_to: localhost

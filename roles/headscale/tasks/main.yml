@@ -11,6 +11,9 @@
     state: present
   notify: Restart headscale
 
+- name: Work out the ACL rules from the inventory
+  ansible.builtin.include_tasks: policy.yml
+
 - name: Copy headscale ACL policy
   ansible.builtin.template:
     src: templates/acl-policy.hujson.j2
@@ -18,6 +21,8 @@
     owner: headscale
     group: headscale
     mode: '640'
+    # A broken policy stops Headscale from starting, and the tailnet with it
+    validate: headscale policy check --file %s
   notify: Restart headscale
 
 - name: Refuse to enable OIDC without an allow-list of groups or users
@@ -54,3 +59,10 @@
     name: headscale
     enabled: true
     state: started
+
+# The new policy must be loaded first: it declares the tags
+- name: Apply the new config and policy before tagging the nodes
+  ansible.builtin.meta: flush_handlers
+
+- name: Keep each node's tags in line with the inventory
+  ansible.builtin.include_tasks: sync_tags.yml

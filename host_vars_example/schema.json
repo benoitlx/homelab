@@ -60,6 +60,12 @@
                     "no_backup": {
                         "type": "boolean",
                         "description": "Excludes the service from the backup routine."
+                    },
+                    "reaches": {
+                        "type": "array",
+                        "description": "What this service's node (tag:svc-<name>) may open on the tailnet, by name: a named port (ports.yml of a template, \"jellyfin\"), a service (all its ports), a host site (caddy_host_sites), or any of these with explicit ports (\"nas:22\"). Without it, the node only answers. See roles/headscale/filter_plugins/tailnet_policy.py.",
+                        "items": { "type": "string" },
+                        "uniqueItems": true
                     }
                 },
                 "additionalProperties": false,
@@ -82,6 +88,12 @@
                     ]
                 }
             }
+        },
+        "reaches": {
+            "type": "array",
+            "description": "What this host's own node (tag:<host>) may open on the tailnet, by name, like a service's reaches.",
+            "items": { "type": "string" },
+            "uniqueItems": true
         }
     },
     "required": [

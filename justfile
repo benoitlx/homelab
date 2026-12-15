@@ -89,6 +89,21 @@ check-secrets:
     done
     exit $missing
 
+# Draw the tailnet's ACL rules as worked out from the inventory (out/acl/policy.html).
+# `just acl-graph live` also draws the policy Headscale is running and lists the differences
+[group('tooling')]
+acl-graph mode="": check-inventory
+    #!/usr/bin/env bash
+    set -euo pipefail
+    live=false; [[ "{{mode}}" == "live" ]] && live=true
+    {{venv_bin}}/ansible-playbook --inventory {{inventory}} playbooks/acl-graph.yml -e acl_graph_live=$live
+    python3 scripts/acl_graph.py out/acl/policy.hujson --labels out/acl/labels.json -o out/acl/policy.html
+    if $live; then
+        python3 scripts/acl_graph.py out/acl/live.hujson --labels out/acl/labels.json --compare out/acl/policy.hujson -o out/acl/live.html
+        xdg-open out/acl/live.html >/dev/null 2>&1 &
+    fi
+    xdg-open out/acl/policy.html >/dev/null 2>&1 &
+
 # Export information about all hosts, as gathered by Ansible (including variables)
 [group('tooling')]
 cmdb:

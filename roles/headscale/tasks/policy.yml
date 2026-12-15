@@ -1,0 +1,26 @@
+---
+# Works out headscale_policy (tags, rules, port labels) from the inventory,
+# with filter_plugins/tailnet_policy.py. Shared by main.yml and
+# playbooks/acl-graph.yml.
+
+# Only the variables the policy needs: reading a whole hostvars entry would
+# run every secret lookup in it
+- name: Collect what each host and service may reach
+  ansible.builtin.set_fact:
+    headscale_policy: >-
+      {{ headscale_policy_hosts_json | from_json
+         | tailnet_policy(headscale_tagged_machines, role_path ~ '/../compose_up/templates', headscale_base_domain) }}
+  vars:
+    headscale_policy_hosts_json: >-
+      {% set hosts = [] %}
+      {% for host in groups['all'] | sort %}
+      {% set hv = hostvars[host] %}
+      {% set _ = hosts.append({
+        'name': host.split('.')[0],
+        'control': host in groups['control_server'] | default([]),
+        'reaches': hv.reaches | default([], true),
+        'services': hv.services | default([], true),
+        'sites': hv.caddy_host_sites | default([], true),
+        'glance_extra': hv.compose_up_glance_extra_sites | default([], true)}) %}
+      {% endfor %}
+      {{ hosts | to_json }}
