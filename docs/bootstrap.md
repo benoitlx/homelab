@@ -146,9 +146,10 @@ Then, in `inventory/group_vars/control_server.yml`:
 - add its client id/secret as `headscale_client_id` / `headscale_client_secret`
   (Headplane reuses them, see `roles/headplane/defaults/main.yml`);
 - set `idp_up: true`, which enables OIDC for both;
-- list the emails of the Zitadel accounts allowed to register machines in
-  `headscale_oidc_allowed_users` (the playbook refuses to enable OIDC without
-  it).
+- list who can register machines: the roles of the Tailnet project in
+  `headscale_oidc_allowed_groups` (see [zitadel.md](zitadel.md)), or emails
+  in `headscale_oidc_allowed_users` (the playbook refuses to enable OIDC
+  without one of them).
 
 Redeploy the control-server:
 

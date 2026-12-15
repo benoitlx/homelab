@@ -10,10 +10,12 @@ headplane_cookie_secret: "your-32-char-secret-here"
 # deployed and its OIDC client for Headscale (shared with Headplane) exists.
 # idp_up: true
 
-# Only these Zitadel accounts can register machines through OIDC. Required
-# when idp_up is true.
-headscale_oidc_allowed_users:
-  - you@yourdomain.com
+# Who can register machines through OIDC: roles of Zitadel's Tailnet project
+# (see docs/zitadel.md), or emails with headscale_oidc_allowed_users. One of
+# the two is required when idp_up is true.
+headscale_oidc_allowed_groups:
+  - tailnet-user
+  - tailnet-admin
 
 headscale_client_id: "your-headscale-oidc-client-id"
 headscale_client_secret: "your-headscale-oidc-client-secret"

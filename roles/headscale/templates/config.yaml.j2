@@ -51,10 +51,18 @@ oidc:
   pkce:
     enabled: true
     method: S256
+{% if headscale_oidc_allowed_groups | length > 0 %}
+  allowed_groups:
+{% for group in headscale_oidc_allowed_groups %}
+    - '{{ group }}'
+{% endfor %}
+{% endif %}
+{% if headscale_oidc_allowed_users | length > 0 %}
   allowed_users:
 {% for user in headscale_oidc_allowed_users %}
     - '{{ user }}'
 {% endfor %}
+{% endif %}
 {% endif %}
 
 unix_socket: /var/run/headscale/headscale.sock

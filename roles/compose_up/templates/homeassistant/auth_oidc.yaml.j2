@@ -1,0 +1,13 @@
+# {{ ansible_managed }}
+# Included by configuration.yaml (auth_oidc: !include auth_oidc.yaml).
+# Read by the hass-oidc-auth custom integration
+client_id: "{{ homeassistant_client_id }}"
+client_secret: "{{ homeassistant_client_secret }}"
+discovery_url: "https://{{ zitadel_domain }}/.well-known/openid-configuration"
+display_name: "Zitadel"
+features:
+  # Zitadel has no "groups" scope: the claim comes from the flatRoles Action
+  include_groups_scope: false
+roles:
+  user: "{{ compose_up_homeassistant_oidc_user_group }}"
+  admin: "{{ compose_up_homeassistant_oidc_admin_group }}"

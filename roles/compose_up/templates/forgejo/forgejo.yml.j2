@@ -37,6 +37,8 @@ services:
       FORGEJO__service__ALLOW_ONLY_EXTERNAL_REGISTRATION: true
       FORGEJO__openid__ENABLE_OPENID_SIGNIN: false
       FORGEJO__openid__ENABLE_OPENID_SIGNUP: false
+      # Take the avatar from Zitadel's "picture" claim, at every sign-in
+      FORGEJO__oauth2_client__UPDATE_AVATAR: true
     restart: unless-stopped
     network_mode: service:netns
     depends_on:

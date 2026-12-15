@@ -14,9 +14,14 @@ headscale_acl_policy_path: "/etc/headscale/acl-policy.hujson"
 headscale_config_group: headscale
 headscale_config_mode: "0640"
 
-# Emails allowed to register machines through OIDC. Must not be empty when
-# idp_up is true: Zitadel is public, so without this list anyone able to get
-# a Zitadel account could join the tailnet.
+# Who can register machines through OIDC. At least one of the two lists must
+# be set when idp_up is true: Zitadel is public, so without them anyone able
+# to get a Zitadel account could join the tailnet. When both are set, a user
+# must pass both.
+# - Groups: role keys of Zitadel's Tailnet project, read from the "groups"
+#   claim that the flatRoles Action adds (see docs/zitadel.md)
+# - Users: emails
+headscale_oidc_allowed_groups: []
 headscale_oidc_allowed_users: []
 
 # Whether Zitadel is up and Headscale's OIDC client id/secret have been

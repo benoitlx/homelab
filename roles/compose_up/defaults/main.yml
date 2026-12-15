@@ -21,6 +21,15 @@ compose_up_arrs_media_dir: /volume1/30_media
 # compose_up_arrs_puid:
 # compose_up_arrs_pgid:
 
+# Sign-in with Zitadel. Role keys of the matching Zitadel project, read from
+# the "groups" claim that the flatRoles Action adds (see docs/zitadel.md)
+# - Forgejo: members of this group become admins (and lose it without it)
+compose_up_forgejo_oidc_admin_group: forgejo-admin
+# - Home Assistant, through the hass-oidc-auth custom integration (installed
+#   separately, through HACS). Set up when homeassistant_client_id is set
+compose_up_homeassistant_oidc_user_group: home-user
+compose_up_homeassistant_oidc_admin_group: home-admin
+
 # Lifetime of a freshly minted pre-auth key. Only needs to survive long enough
 # for the sidecar's very first registration, since restarts of an already
 # registered node don't re-consume it.
