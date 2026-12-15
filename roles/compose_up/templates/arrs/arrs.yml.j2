@@ -38,7 +38,7 @@ services:
   radarr:
     <<: *linuxserver
     container_name: radarr
-    image: lscr.io/linuxserver/radarr:7.0.3.10918-ls330
+    image: lscr.io/linuxserver/radarr:7.0.3.10918-ls331
     volumes:
       - {{ compose_up_base_dir }}/{{ item.file }}/config/radarr:/config
       - {{ compose_up_arrs_media_dir }}:/data
