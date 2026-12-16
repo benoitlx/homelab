@@ -1,0 +1,7 @@
+---
+# Published on the NAS's LAN address (templates/ts-service): other BitTorrent
+# peers reach qBittorrent here, through the port forwards of the router and the
+# ISP box. Must match TORRENTING_PORT in arrs.yml.j2
+published_ports:
+  - "6881:6881/tcp"
+  - "6881:6881/udp"

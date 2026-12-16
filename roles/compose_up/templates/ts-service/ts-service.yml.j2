@@ -17,6 +17,15 @@ services:
     # joining this namespace shares its resolv.conf.
     dns:
       - 100.100.100.100
+{% set published_ports_file = role_path ~ '/templates/' ~ item.file ~ '/published_ports.yml' %}
+{% if published_ports_file is file %}
+    # Ports published on the host's own addresses (published_ports.yml next to
+    # the service's template), for what can't go through the tailnet
+    ports:
+{% for port in (lookup('ansible.builtin.file', published_ports_file) | from_yaml).published_ports %}
+      - "{{ port }}"
+{% endfor %}
+{% endif %}
     restart: unless-stopped
 
   ts-sidecar:
