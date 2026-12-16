@@ -1,0 +1,7 @@
+# Generated from the inventory (roles/compose_up/tasks/sites.yml): the web
+# sites, Glance and every host's compose_up_glance_extra_sites
+{% for probe in compose_up_monitoring_probes | default([]) %}
+- targets: ["{{ probe.url }}"]
+  labels:
+    site: "{{ probe.title }}"
+{% endfor %}

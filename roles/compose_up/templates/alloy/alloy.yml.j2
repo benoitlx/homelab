@@ -1,0 +1,73 @@
+# Grafana Alloy, the host's monitoring agent: metrics of the host (like
+# node_exporter) and of its containers (cAdvisor), logs of the containers and
+# of journald, pushed to the monitoring stack (templates/monitoring) through
+# the host's own tailnet node: the host's `reaches` must list prometheus and
+# loki. Deploy it with headscale_node: false. Config: config.alloy.j2
+services:
+  alloy:
+    container_name: alloy
+    image: grafana/alloy:v1.23.0
+    command:
+      - run
+      - --server.http.listen-addr=127.0.0.1:12345
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    # The host's network (its tailnet node, its interfaces' metrics) and
+    # processes; privileged for cAdvisor, which reads every container's cgroups
+    network_mode: host
+    pid: host
+    privileged: true
+    volumes:
+      - {{ compose_up_base_dir }}/{{ item.file }}/config/alloy:/etc/alloy:ro
+      - {{ compose_up_base_dir }}/{{ item.file }}/data:/var/lib/alloy/data
+      # The host's filesystems (disk usage) and the textfile metrics other
+      # roles write (borgmatic), under /rootfs
+      - /:/rootfs:ro
+      - /sys:/sys:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+{% if compose_up_alloy_containerd_socket | length > 0 %}
+      # cAdvisor finds Docker's containers through containerd when Docker
+      # stores images in containerd (Docker 29's default on a fresh install)
+      - {{ compose_up_alloy_containerd_socket }}:/run/containerd/containerd.sock:ro
+{% endif %}
+      - {{ compose_up_alloy_docker_root }}:{{ compose_up_alloy_docker_root }}:ro
+      - /var/log/journal:/var/log/journal:ro
+      - /run/log/journal:/run/log/journal:ro
+      - /etc/machine-id:/etc/machine-id:ro
+      # MagicDNS, for the monitoring stack's tailnet name (see resolv.conf.j2)
+      - {{ compose_up_base_dir }}/{{ item.file }}/config/alloy/resolv.conf:/etc/resolv.conf:ro
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    restart: unless-stopped
+{% if compose_up_alloy_hyperbackup %}
+
+  # Synology NAS: the result of Hyper Backup's tasks as textfile metrics, every
+  # 5 minutes (hyperbackup.awk.j2). Read-only, no network
+  hyperbackup:
+    container_name: hyperbackup-metrics
+    image: busybox:1.38.0
+    network_mode: none
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          awk -f /etc/hyperbackup/hyperbackup.awk /conf/synobackup.conf /last/backup.last \
+            > /textfile/hyperbackup.prom.tmp && mv /textfile/hyperbackup.prom.tmp /textfile/hyperbackup.prom
+          sleep 300
+        done
+    volumes:
+      - {{ compose_up_base_dir }}/{{ item.file }}/config/hyperbackup:/etc/hyperbackup:ro
+      - {{ compose_up_base_dir }}/{{ item.file }}/textfile:/textfile
+      # Directories, not files: DSM replaces them instead of rewriting them
+      - /volume1/@appconf/HyperBackup:/conf:ro
+      - /var/packages/HyperBackup/var/last_result:/last:ro
+    deploy:
+      resources:
+        limits:
+          memory: 16M
+    restart: unless-stopped
+{% endif %}

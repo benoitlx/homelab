@@ -1,0 +1,13 @@
+---
+# Config files rendered next to the compose file (tasks/main.yml), and the
+# container restarted when one changes
+files:
+  - src: config.alloy.j2
+    dest: config/alloy/config.alloy
+    restart: alloy
+  - src: resolv.conf.j2
+    dest: config/alloy/resolv.conf
+    restart: alloy
+  # Read again at each loop by the hyperbackup container (Synology NAS only)
+  - src: hyperbackup.awk.j2
+    dest: config/hyperbackup/hyperbackup.awk

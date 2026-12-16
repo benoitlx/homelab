@@ -1,0 +1,32 @@
+#!/bin/sh
+# Writes the result of borgmatic's last run as Prometheus metrics, for the
+# monitoring agent's textfile collector (templates/alloy in compose_up). Run by
+# borgmatic.service's ExecStopPost, which sets $SERVICE_RESULT (success, or why
+# it failed) and $EXIT_STATUS. No directory (no Alloy on this host): nothing
+set -eu
+dir="{{ backup_metrics_dir }}"
+[ -d "$dir" ] || exit 0
+file="$dir/borgmatic.prom"
+
+now=$(date +%s)
+# The last success survives the failed runs
+last_success=$(sed -n 's/^borgmatic_last_success_timestamp_seconds //p' "$file" 2>/dev/null || true)
+success=0
+if [ "${SERVICE_RESULT:-}" = success ]; then
+  success=1
+  last_success=$now
+fi
+
+cat > "$file.tmp" <<METRICS
+# HELP borgmatic_last_run_timestamp_seconds End of borgmatic's last run
+# TYPE borgmatic_last_run_timestamp_seconds gauge
+borgmatic_last_run_timestamp_seconds $now
+# HELP borgmatic_last_run_success Whether borgmatic's last run succeeded
+# TYPE borgmatic_last_run_success gauge
+borgmatic_last_run_success $success
+# HELP borgmatic_last_success_timestamp_seconds End of borgmatic's last successful run, 0 if none
+# TYPE borgmatic_last_success_timestamp_seconds gauge
+borgmatic_last_success_timestamp_seconds ${last_success:-0}
+METRICS
+chmod 644 "$file.tmp"
+mv "$file.tmp" "$file"

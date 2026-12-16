@@ -24,6 +24,11 @@ backup_passphrase: ""
 backup_on_calendar: "*-*-* 03:00:00"
 backup_randomized_delay: 30min
 
+# The monitoring agent's textfile directory (compose_up's alloy template): each
+# run writes borgmatic.prom there, the age of the last success is alerted on.
+# Missing directory: no metrics
+backup_metrics_dir: /home/ansible/alloy/textfile
+
 backup_keep_daily: 7
 backup_keep_weekly: 4
 backup_keep_monthly: 6
@@ -60,6 +65,14 @@ backup_service_specs:
     exclude: [config/seerr/logs, config/seerr/cache]
   zitadel:
     postgres: {container: zitadel-db, username: postgres}
+  # Grafana's users and settings. The metrics and logs are left out: big,
+  # and only worth something while they're fresh
+  monitoring:
+    sqlite: [data/grafana/grafana.db]
+    exclude: [data/prometheus, data/loki]
+  # Config rendered by Ansible, data sent to the monitoring stack
+  alloy:
+    skip: true
   # Generated from the inventory
   glance:
     skip: true

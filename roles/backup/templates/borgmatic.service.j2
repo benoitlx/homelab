@@ -14,3 +14,5 @@ IOWeight=100
 # Retried by the next run: a failure only needs to reach the journal
 Restart=no
 ExecStart={{ backup_borgmatic_venv }}/bin/borgmatic --verbosity -2 --syslog-verbosity 1
+# Its result, for the monitoring (borgmatic-metrics.sh.j2), failed or not
+ExecStopPost=/usr/local/sbin/borgmatic-metrics

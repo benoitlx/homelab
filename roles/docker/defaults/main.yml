@@ -1,0 +1,4 @@
+---
+# Extra settings for /etc/docker/daemon.json, e.g. log rotation on a host with
+# little disk. Empty: the file isn't managed (Docker's defaults)
+docker_daemon_options: {}

@@ -19,6 +19,7 @@ check:
 | Tailnet | Headscale and Headplane (one application, both redirect URIs) | `tailnet-admin`, `tailnet-user` | Headscale (`headscale_oidc_allowed_groups`); Headplane has its own roles, new users wait for an admin's approval |
 | Maison | Home Assistant | `home-admin`, `home-user` | the hass-oidc-auth integration (`compose_up_homeassistant_oidc_*_group`) |
 | Forgejo | Forgejo | `forgejo-admin`, `forgejo-user` | Forgejo (`compose_up_forgejo_oidc_admin_group`) |
+| Monitoring | Grafana | `monitoring-admin`, `monitoring-viewer` | Grafana (`compose_up_monitoring_*_group`): Admin or Viewer, nobody else gets in |
 
 Role keys can't be changed once created, and they end up in one claim for all
 projects: prefix them with the service.

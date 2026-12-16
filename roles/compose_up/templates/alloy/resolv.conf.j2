@@ -1,0 +1,5 @@
+# Alloy resolves through MagicDNS, whatever the host uses: DSM keeps its
+# router as DNS server, which doesn't know the tailnet's names (monitor.<...>).
+# MagicDNS forwards the other names to Headscale's upstream servers
+nameserver 100.100.100.100
+options ndots:0

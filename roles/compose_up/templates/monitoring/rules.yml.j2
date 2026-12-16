@@ -1,0 +1,275 @@
+# The stack watching itself. The hosts', services' and backups' rules come
+# with their collection
+groups:
+  - name: monitoring
+    rules:
+      - alert: MonitoringComponentDown
+        expr: up{job=~"prometheus|alertmanager|loki|grafana|blackbox-exporter"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ '{{' }} $labels.job {{ '}}' }} ne répond plus sur {{ item.name }}"
+
+      - alert: PrometheusRuleFailures
+        expr: increase(prometheus_rule_evaluation_failures_total[10m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Des règles d'alerte échouent dans Prometheus"
+
+      - alert: AlertmanagerNotificationsFailing
+        expr: increase(alertmanager_notifications_failed_total[10m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "Alertmanager n'arrive pas à envoyer sur {{ '{{' }} $labels.integration {{ '}}' }}"
+
+      - alert: PrometheusStorageAlmostFull
+        expr: >-
+          prometheus_tsdb_storage_blocks_bytes
+          / {{ compose_up_monitoring_prometheus_max_size | human_to_bytes }} > 0.9
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus approche de sa taille maximale : l'historique sera raccourci"
+
+  - name: sites
+    rules:
+      - alert: SiteDown
+        expr: probe_success{job="blackbox"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ '{{' }} $labels.site {{ '}}' }} ne répond plus"
+          description: "{{ '{{' }} $labels.instance {{ '}}' }} échoue depuis 5 minutes"
+
+      - alert: SiteSlow
+        expr: probe_duration_seconds{job="blackbox"} > 5
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ '{{' }} $labels.site {{ '}}' }} met plus de 5 s à répondre"
+
+      - alert: CertificateExpiringSoon
+        expr: (probe_ssl_earliest_cert_expiry{job="blackbox"} - time()) / 86400 < 14
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Le certificat de {{ '{{' }} $labels.site {{ '}}' }} expire dans {{ '{{' }} $value | humanize {{ '}}' }} jours"
+{% if compose_up_monitoring_snmp_targets | length > 0 %}
+
+  # The NAS, over SNMP (Synology's MIB: 1 is "normal" for every status)
+  - name: nas
+    rules:
+      - alert: SnmpUnreachable
+        expr: up{job="snmp"} == 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Plus de réponse SNMP de {{ '{{' }} $labels.instance {{ '}}' }}"
+
+      - alert: NasSystemFailure
+        expr: systemStatus{job="snmp"} != 1 or powerStatus{job="snmp"} != 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ '{{' }} $labels.instance {{ '}}' }} signale une panne système ou d'alimentation"
+
+      - alert: NasFanFailure
+        expr: systemFanStatus{job="snmp"} != 1 or cpuFanStatus{job="snmp"} != 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Un ventilateur de {{ '{{' }} $labels.instance {{ '}}' }} est en panne"
+
+      - alert: NasDiskFailure
+        expr: diskStatus{job="snmp"} != 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Le disque {{ '{{' }} $labels.diskID {{ '}}' }} de {{ '{{' }} $labels.instance {{ '}}' }} n'est plus normal (état {{ '{{' }} $value {{ '}}' }})"
+
+      - alert: NasDiskHealthWarning
+        expr: diskHealthStatus{job="snmp"} != 1
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "DSM juge la santé du disque {{ '{{' }} $labels.diskID {{ '}}' }} dégradée (état {{ '{{' }} $value {{ '}}' }})"
+
+      - alert: NasDiskBadSectors
+        expr: increase(diskBadSector{job="snmp"}[1d]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Nouveaux secteurs défectueux sur {{ '{{' }} $labels.diskID {{ '}}' }}"
+
+      - alert: NasRaidDegraded
+        expr: raidStatus{job="snmp"} != 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Le volume {{ '{{' }} $labels.raidName {{ '}}' }} de {{ '{{' }} $labels.instance {{ '}}' }} n'est plus normal (état {{ '{{' }} $value {{ '}}' }})"
+
+      - alert: NasDiskHot
+        expr: diskTemperature{job="snmp"} > 55
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Le disque {{ '{{' }} $labels.diskID {{ '}}' }} chauffe : {{ '{{' }} $value {{ '}}' }} °C"
+
+      - alert: NasHot
+        expr: temperature{job="snmp"} > 70
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ '{{' }} $labels.instance {{ '}}' }} chauffe : {{ '{{' }} $value {{ '}}' }} °C"
+{% endif %}
+
+  # Backups: borgmatic on the hosts with backup_enabled (roles/backup writes
+  # borgmatic.prom after each run), Hyper Backup on the NAS (templates/alloy)
+  - name: backups
+    rules:
+      - alert: BackupFailed
+        expr: borgmatic_last_run_success == 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "La dernière sauvegarde borgmatic de {{ '{{' }} $labels.host {{ '}}' }} a échoué (journalctl -u borgmatic)"
+
+      - alert: BackupTooOld
+        expr: time() - borgmatic_last_success_timestamp_seconds > {{ compose_up_monitoring_backup_max_age_hours }} * 3600
+        labels:
+          severity: critical
+        annotations:
+          summary: "Pas de sauvegarde borgmatic réussie de {{ '{{' }} $labels.host {{ '}}' }} depuis {{ '{{' }} $value | humanizeDuration {{ '}}' }}"
+{% for host in groups['all'] | sort if hostvars[host].backup_enabled | default(false) %}
+
+      # No metrics at all: borgmatic never ran, or its script fails
+      - alert: BackupMetricsMissing
+        expr: absent(borgmatic_last_run_timestamp_seconds{host="{{ host.split('.')[0] }}"})
+        for: {{ compose_up_monitoring_backup_max_age_hours }}h
+        labels:
+          severity: warning
+          host: "{{ host.split('.')[0] }}"
+        annotations:
+          summary: "Aucun résultat de borgmatic sur {{ host.split('.')[0] }} depuis {{ compose_up_monitoring_backup_max_age_hours }} h"
+{% endfor %}
+
+      - alert: HyperBackupFailed
+        expr: hyperbackup_last_run_success == 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "La dernière exécution de la tâche Hyper Backup « {{ '{{' }} $labels.name {{ '}}' }} » a échoué (voir Hyper Backup dans DSM)"
+
+      - alert: HyperBackupTooOld
+        expr: time() - hyperbackup_last_success_timestamp_seconds > {{ compose_up_monitoring_hyperbackup_max_age_hours }} * 3600
+        labels:
+          severity: critical
+        annotations:
+          summary: "La tâche Hyper Backup « {{ '{{' }} $labels.name {{ '}}' }} » n'a pas réussi depuis {{ '{{' }} $value | humanizeDuration {{ '}}' }}"
+
+      # The hyperbackup container stopped refreshing its file
+      - alert: HyperBackupMetricsStale
+        expr: time() - node_textfile_mtime_seconds{file=~".*hyperbackup.prom"} > 1800
+        labels:
+          severity: warning
+        annotations:
+          summary: "Les métriques Hyper Backup de {{ '{{' }} $labels.host {{ '}}' }} ne sont plus mises à jour (conteneur hyperbackup-metrics)"
+
+  # The hosts, from their Alloy agents (job="node"), and the services the
+  # inventory deploys on them
+  - name: hosts
+    rules:
+{% for host in groups['all'] | sort %}
+{% set host_services = hostvars[host].services | default([], true) %}
+{% set projects = host_services | map(attribute='name') | list %}
+{% for service in host_services if service.file is defined %}
+{% set projects = projects + [service.file] %}
+{% endfor %}
+{% if 'alloy' in projects %}
+{% set short = host.split('.')[0] %}
+      # Alloy pushes: a silent host has no series at all
+      - alert: HostSilent
+        expr: absent_over_time(up{job="node", host="{{ short }}"}[5m])
+        for: 5m
+        labels:
+          severity: critical
+          host: "{{ short }}"
+        annotations:
+          summary: "{{ short }} ne remonte plus rien depuis 10 min (machine, réseau ou Alloy arrêté)"
+
+{% for service in hostvars[host].services | default([], true) %}
+{% set project = service.file | default(service.name) %}
+{% if project != 'alloy' %}
+      - alert: ServiceDown
+        expr: absent(container_last_seen{host="{{ short }}", container_label_com_docker_compose_project="{{ project }}"})
+        for: 5m
+        labels:
+          severity: critical
+          host: "{{ short }}"
+          service: "{{ service.name }}"
+        annotations:
+          summary: "Aucun conteneur du service {{ service.name }} ne tourne sur {{ short }} (docker compose ps dans {{ project }})"
+
+{% endif %}
+{% endfor %}
+{% endif %}
+{% endfor %}
+      # One alert per filesystem (the NAS's btrfs subvolumes share one)
+      - alert: DiskAlmostFull
+        expr: >-
+          max by (host, device) (100 * (1 - node_filesystem_avail_bytes{fstype!~"vfat|tmpfs|overlay"}
+          / node_filesystem_size_bytes{fstype!~"vfat|tmpfs|overlay"})) > {{ compose_up_monitoring_disk_warning_percent }}
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ '{{' }} $labels.device {{ '}}' }} sur {{ '{{' }} $labels.host {{ '}}' }} est plein à {{ '{{' }} $value | printf \"%.0f\" {{ '}}' }} %"
+
+      - alert: DiskFull
+        expr: >-
+          max by (host, device) (100 * (1 - node_filesystem_avail_bytes{fstype!~"vfat|tmpfs|overlay"}
+          / node_filesystem_size_bytes{fstype!~"vfat|tmpfs|overlay"})) > {{ compose_up_monitoring_disk_critical_percent }}
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ '{{' }} $labels.device {{ '}}' }} sur {{ '{{' }} $labels.host {{ '}}' }} est presque plein : {{ '{{' }} $value | printf \"%.0f\" {{ '}}' }} %"
+
+      - alert: HostMemoryLow
+        expr: 100 * node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 10
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Il reste moins de 10 % de mémoire sur {{ '{{' }} $labels.host {{ '}}' }}"
+
+      # The CPU and SoC sensors (the Pi throttles from 80 °C)
+      - alert: HostHot
+        expr: max by (host) (node_hwmon_temp_celsius or node_thermal_zone_temp) > {{ compose_up_monitoring_host_temperature }}
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ '{{' }} $labels.host {{ '}}' }} chauffe : {{ '{{' }} $value | printf \"%.0f\" {{ '}}' }} °C"
+
+      - alert: ContainerRestartLoop
+        expr: changes(container_start_time_seconds{name!=""}[15m]) > 2
+        labels:
+          severity: warning
+        annotations:
+          summary: "Le conteneur {{ '{{' }} $labels.name {{ '}}' }} de {{ '{{' }} $labels.host {{ '}}' }} a redémarré {{ '{{' }} $value {{ '}}' }} fois en 15 min"

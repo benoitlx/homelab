@@ -1,0 +1,12 @@
+# Credentials for the image's modules (--config.file merges both files). SNMP
+# v3, authenticated and encrypted: set the same in DSM (Control Panel,
+# Terminal & SNMP, SNMP, SNMPv3)
+auths:
+  snmp_v3:
+    version: 3
+    security_level: authPriv
+    username: "{{ compose_up_monitoring_snmp_username }}"
+    auth_protocol: SHA
+    password: "{{ compose_up_monitoring_snmp_auth_password }}"
+    priv_protocol: AES
+    priv_password: "{{ compose_up_monitoring_snmp_priv_password }}"

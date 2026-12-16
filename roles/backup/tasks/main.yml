@@ -86,6 +86,14 @@
     mode: '600'
     validate: "{{ backup_borgmatic_venv }}/bin/borgmatic config validate --config %s"
 
+- name: Copy the script that exports the runs' result to the monitoring
+  ansible.builtin.template:
+    src: templates/borgmatic-metrics.sh.j2
+    dest: /usr/local/sbin/borgmatic-metrics
+    owner: root
+    group: root
+    mode: '755'
+
 - name: Copy the borgmatic service and timer
   ansible.builtin.template:
     src: "templates/{{ item }}.j2"

@@ -1,0 +1,29 @@
+# Hyper Backup's tasks as Prometheus metrics, for Alloy's textfile collector:
+#   awk -f hyperbackup.awk synobackup.conf backup.last
+# synobackup.conf gives the tasks' names, backup.last ([task_N] sections) the
+# result of each task's last run. Re-read each loop: no restart needed
+BEGIN {
+  print "# HELP hyperbackup_last_success_timestamp_seconds End of the task's last successful backup"
+  print "# TYPE hyperbackup_last_success_timestamp_seconds gauge"
+}
+FNR == 1 { file++ }
+/^\[task_[0-9]+\]/ { task = substr($0, 7, length($0) - 7); next }
+/^\[/ { task = ""; next }
+task != "" && index($0, "=") > 0 {
+  key = substr($0, 1, index($0, "=") - 1)
+  value = substr($0, index($0, "=") + 1)
+  gsub(/^"|"$/, "", value)
+  if (file == 1 && key == "name") { gsub(/[\\"]/, "", value); name[task] = value }
+  if (file == 2) { last[task, key] = value; tasks[task] = 1 }
+}
+END {
+  for (t in tasks) {
+    labels = "{task=\"" t "\",name=\"" name[t] "\"}"
+    ok = (last[t, "result"] == "done" && last[t, "error_code"] == "0") ? 1 : 0
+    printf "hyperbackup_last_success_timestamp_seconds%s %d\n", labels, last[t, "last_backup_success_time"] + 0
+    printf "hyperbackup_last_end_timestamp_seconds%s %d\n", labels, last[t, "end_time"] + 0
+    printf "hyperbackup_last_run_success%s %d\n", labels, ok
+    printf "hyperbackup_last_error_code%s %d\n", labels, last[t, "error_code"] + 0
+    printf "hyperbackup_target_size_bytes%s %d\n", labels, last[t, "target_size"] + 0
+  }
+}

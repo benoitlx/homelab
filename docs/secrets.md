@@ -35,6 +35,13 @@ Unlock the vault with `rbw unlock` before running a playbook. `rbw` reads from a
 | `vaultwarden_client_secret` | OIDC client secret, created for Vaultwarden in Zitadel's console | `inventory/group_vars/all.yml` | `compose_up` (vaultwarden) |
 | `forgejo_client_id` | OIDC client id, created for Forgejo in Zitadel's console; optional, the deployment then sets up Forgejo's Zitadel sign-in | `inventory/group_vars/all.yml` | `compose_up` (forgejo) |
 | `forgejo_client_secret` | OIDC client secret, created for Forgejo in Zitadel's console | `inventory/group_vars/all.yml` | `compose_up` (forgejo) |
+| `grafana_admin_password` | Grafana's local `admin` account, the way in when Zitadel is down (`openssl rand -base64 24`) | `inventory/host_vars/vps.yml` | `compose_up` (monitoring) |
+| `grafana_client_id` | OIDC client id, created for Grafana in Zitadel's console; optional, Grafana then offers the Zitadel sign-in | `inventory/host_vars/vps.yml` | `compose_up` (monitoring) |
+| `grafana_client_secret` | OIDC client secret, created for Grafana in Zitadel's console | `inventory/host_vars/vps.yml` | `compose_up` (monitoring) |
+| `alertmanager_discord_webhook` | Discord webhook URL where Alertmanager sends alerts (channel settings, Integrations, Webhooks) | `inventory/host_vars/vps.yml` | `compose_up` (monitoring) |
+| `nas_snmp_username` | SNMP v3 user of the NAS, read by the monitoring stack's snmp_exporter (`compose_up_monitoring_snmp_*`) |
+| `nas_snmp_auth_password` | its authentication password (SHA), at least 8 characters |
+| `nas_snmp_priv_password` | its privacy password (AES), at least 8 characters |
 | `homeassistant_client_id` | OIDC client id, created for Home Assistant in Zitadel's console; optional, the deployment then sets up Home Assistant's Zitadel sign-in (needs the hass-oidc-auth integration, see [zitadel.md](zitadel.md)) | `inventory/group_vars/all.yml` | `compose_up` (homeassistant) |
 | `homeassistant_client_secret` | OIDC client secret, created for Home Assistant in Zitadel's console | `inventory/group_vars/all.yml` | `compose_up` (homeassistant) |
 | `forgejo_runner_secret` | 40 hex chars (`openssl rand -hex 20`), shared by Forgejo and its Actions runners: Forgejo derives the runner's id and token from it. Changing it registers a new runner, delete the old one in Forgejo | `inventory/group_vars/all.yml` | `forgejo_runner` |

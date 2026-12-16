@@ -1,0 +1,78 @@
+# Most metrics are pushed by the hosts' Grafana Alloy agents (remote write,
+# --web.enable-remote-write-receiver): Prometheus only scrapes the stack itself
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+  external_labels:
+    monitor: {{ item.name }}
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: [localhost:9093]
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]
+  - job_name: alertmanager
+    static_configs:
+      - targets: [localhost:9093]
+  - job_name: loki
+    static_configs:
+      - targets: [localhost:3100]
+  - job_name: grafana
+    static_configs:
+      - targets: [localhost:3000]
+  - job_name: blackbox-exporter
+    static_configs:
+      - targets: [localhost:9115]
+  - job_name: snmp-exporter
+    static_configs:
+      - targets: [localhost:9116]
+{% if compose_up_monitoring_snmp_targets | length > 0 %}
+
+  # Devices queried over SNMP v3 by snmp_exporter (compose_up_monitoring_snmp_
+  # targets): the target is the device's address, instance its name. A full
+  # walk of the NAS (SMART tables included) takes a few seconds
+  - job_name: snmp
+    metrics_path: /snmp
+    scrape_interval: 2m
+    scrape_timeout: 1m
+    params:
+      auth: [snmp_v3]
+    static_configs:
+{% for target in compose_up_monitoring_snmp_targets %}
+      - targets: ["{{ target.address }}"]
+        labels:
+          host: "{{ target.name }}"
+          __param_module: "{{ target.modules | default(compose_up_monitoring_snmp_modules) | join(',') }}"
+{% endfor %}
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [host]
+        target_label: instance
+      - target_label: __address__
+        replacement: localhost:9116
+{% endif %}
+
+  # The web sites, probed by blackbox_exporter: the target is the URL, the
+  # instance label too
+  - job_name: blackbox
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    scrape_interval: 1m
+    file_sd_configs:
+      - files: [/etc/prometheus/blackbox-targets.yml]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: localhost:9115
