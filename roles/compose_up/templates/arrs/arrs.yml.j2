@@ -52,8 +52,9 @@ services:
       - {{ compose_up_base_dir }}/{{ item.file }}/config/sonarr:/config
       - {{ compose_up_arrs_media_dir }}:/data
 
-  # Web UI on 8080. No port is forwarded to the NAS, so peers can't connect
-  # in: downloads still work, only through the connections it opens itself
+  # Web UI on 8080. Peers connect in on 6881, published on the NAS
+  # (published_ports.yml) and forwarded by the router and the ISP box: it
+  # must match TORRENTING_PORT, and the port set in qBittorrent
   qbittorrent:
     <<: *linuxserver
     container_name: qbittorrent
