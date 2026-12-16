@@ -1,0 +1,7 @@
+---
+# Ports other tailnet nodes reach directly, by name (`reaches` in the
+# inventory, roles/headscale/filter_plugins/tailnet_policy.py): where the
+# hosts' Grafana Alloy agents push. 443 (Grafana, through Caddy) needs no entry
+prometheus: 9090
+loki: 3100
+alertmanager: 9093

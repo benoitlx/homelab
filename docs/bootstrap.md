@@ -323,3 +323,100 @@ just playbook-deploy-control-server
 Until the first CI run installs the binary, the service stays stopped without
 failing. Then push to vocab's `main`, or use "Run workflow" in its Actions tab.
 The database is `/var/lib/vocab-server/vocab.db`: that's the file to back up.
+
+## Monitoring (optional)
+
+Prometheus, Loki, Alertmanager and Grafana run on the VPS, outside the home:
+an outage of the house, pi4 or the NAS still raises an alert. They share one
+tailnet node, `monitor`; the hosts' Grafana Alloy agents push their metrics
+and logs to it, and Grafana is reachable on the tailnet only. Declare it in
+`inventory/host_vars/vps.yml`:
+
+```yaml
+services:
+  - name: monitor
+    file: monitoring
+    public: false
+    tags:
+      - semi-private
+```
+
+Create the `grafana_admin_password` item and, for the alerts,
+`alertmanager_discord_webhook` (see [secrets.md](secrets.md)), then deploy the
+control server:
+
+```bash
+just playbook-deploy-control-server
+```
+
+As for the other private services, add a DNS A record `monitor.<your-domain>`
+pointing to the node's tailnet IP (`sudo headscale nodes list` on the VPS).
+
+The stack is kept to one of the VPS's CPUs (`compose_up_monitoring_cpuset`)
+and to 30 days of history (`compose_up_monitoring_retention`, plus an 8 GB cap
+for Prometheus). Dashboards are files deployed by Ansible, in
+`config/grafana/dashboards`; a dashboard made in the UI is stored in Grafana's
+database, which is backed up.
+
+To sign in with Zitadel, create a project "Monitoring" with the roles
+`monitoring-admin` and `monitoring-viewer` (see [zitadel.md](zitadel.md)), and
+an OIDC application named "Grafana" in it (type Web, authentication method
+**CODE**), redirect URI `https://monitor.<your-domain>/login/generic_oauth`,
+post-logout URI `https://monitor.<your-domain>/login`. Add its client
+id/secret as `grafana_client_id` / `grafana_client_secret` and redeploy. A
+user without one of the two roles can't get in; the local `admin` account
+keeps working.
+
+### Synology NAS: disks, RAID and logs
+
+DSM exposes the health of the disks (SMART, bad sectors, temperatures), of the
+RAID and of the fans over SNMP. The stack's snmp_exporter queries it over the
+tailnet, with SNMP v3 (authenticated and encrypted):
+
+1. In DSM, Control Panel → Terminal & SNMP → SNMP: enable SNMP, uncheck
+   SNMPv1/v2c, check **SNMPv3** with a user name, the protocol **SHA** and its
+   password, and privacy **AES** with its password. The firewall must let the
+   tailnet reach UDP port 161 (it already allows 100.64.0.0/10).
+2. Store the same three values as `nas_snmp_username`,
+   `nas_snmp_auth_password` and `nas_snmp_priv_password`, and list the NAS in
+   `compose_up_monitoring_snmp_targets` (`host_vars/vps.yml`):
+
+   ```yaml
+   compose_up_monitoring_snmp_targets:
+     - name: nas
+       address: "nas.{{ headscale_base_domain }}"
+   ```
+
+   The `monitor` service also needs `reaches: ["nas:161"]` in the ACL.
+
+DSM's own logs (logins, disks, Hyper Backup) don't go to journald: send them
+to the NAS's Alloy agent. Set `compose_up_alloy_syslog_listen:
+"127.0.0.1:1514"` in `host_vars/nas.yml`, redeploy Alloy on the NAS, then in
+DSM: Log Center → Log Sending, server `127.0.0.1`, port `1514`, protocol
+**TCP**, format **IETF (RFC 5424)**. In Grafana, they're under
+`{host="nas", job="syslog"}`.
+
+Hyper Backup writes the result of each task's last run in
+`/var/packages/HyperBackup/var/last_result/backup.last`. With
+`compose_up_alloy_hyperbackup: true` in `host_vars/nas.yml`, a small container
+next to Alloy turns it into `hyperbackup_*` metrics every 5 minutes, and the
+stack alerts when a task fails or hasn't succeeded for
+`compose_up_monitoring_hyperbackup_max_age_hours` (26 by default: raise it for
+a weekly task).
+
+### Hosts and services
+
+Every host running Alloy is alerted on when it stops reporting (HostSilent),
+and every service of its `services` when none of its containers runs
+(ServiceDown, from the compose project's name). Also: disk usage
+(`compose_up_monitoring_disk_*_percent`), memory, temperature
+(`compose_up_monitoring_host_temperature`) and containers restarting in a loop.
+Nothing watches the monitoring stack itself: if the VPS or the stack is down,
+no alert goes out.
+
+### Backups
+
+After each run, borgmatic's service writes its result to Alloy's textfile
+directory (`backup_metrics_dir`). The stack alerts when a run fails, when the
+last success is older than `compose_up_monitoring_backup_max_age_hours` (26),
+and when a host with `backup_enabled` has never reported.

@@ -1,0 +1,46 @@
+---
+# Grafana's community dashboards (compose_up_monitoring_dashboards), fetched
+# from grafana.com at a pinned revision into config/grafana/dashboards/<folder>/.
+# Grafana's file provider picks up changes by itself, no restart
+- name: Create the dashboards' folders
+  ansible.builtin.file:
+    path: "{{ compose_up_base_dir }}/{{ monitoring_item.file }}/config/grafana/dashboards/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '755'
+  loop: "{{ compose_up_monitoring_dashboards | map(attribute='folder') | unique }}"
+
+- name: Download the dashboards
+  ansible.builtin.uri:
+    url: "https://grafana.com/api/dashboards/{{ item.id }}/revisions/{{ item.revision }}/download"
+    return_content: true
+  register: compose_up_dashboards_downloaded
+  check_mode: false # only reads
+  loop: "{{ compose_up_monitoring_dashboards }}"
+  loop_control:
+    label: "{{ item.name }} ({{ item.id }} r{{ item.revision }})"
+
+# The dashboards ask for their data source at import (${DS_PROMETHEUS}): point
+# them to the provisioned ones, by uid. Same for the other inputs a dashboard
+# lists in `replace`. Then the dashboard's own `regex_replace`: [pattern,
+# replacement] pairs, applied in order
+- name: Install the dashboards
+  ansible.builtin.copy:
+    content: >-
+      {% set ns = namespace(text=item.content
+         | replace('${DS_PROMETHEUS}', 'prometheus') | replace('${DS_LOKI}', 'loki')) %}
+      {% for key, value in (item.item.replace | default({})) | dictsort %}
+      {% set ns.text = ns.text | replace('${' ~ key ~ '}', value) %}
+      {% endfor %}
+      {% for pattern, replacement in item.item.regex_replace | default([]) %}
+      {% set ns.text = ns.text | regex_replace(pattern, replacement) %}
+      {% endfor %}
+      {{ ns.text }}
+    dest: "{{ compose_up_base_dir }}/{{ monitoring_item.file }}/config/grafana/dashboards/{{ item.item.folder }}/{{ item.item.name }}.json"
+    owner: root
+    group: root
+    mode: '644'
+  loop: "{{ compose_up_dashboards_downloaded.results }}"
+  loop_control:
+    label: "{{ item.item.folder }}/{{ item.item.name }}"

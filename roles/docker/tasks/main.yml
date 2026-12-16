@@ -5,3 +5,13 @@
 - name: Setup debian
   ansible.builtin.include_tasks: docker-debian.yml
   when: ansible_facts["os_family"] == 'Debian'
+
+- name: Configure the Docker daemon
+  ansible.builtin.copy:
+    content: "{{ docker_daemon_options | to_nice_json }}\n"
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: '644'
+  when: docker_daemon_options | length > 0
+  notify: Restart docker

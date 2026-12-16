@@ -177,9 +177,15 @@ def tailnet_policy(hosts, machines, templates_dir, headscale_base_domain):
             where = f"service {svc['name']} on {host['name']}"
             dests = [d for e in svc.get("reaches") or [] for d in reg.resolve(e, where)]
             comment = svc["name"]
-            if (svc.get("file") or svc["name"]) == "glance":
-                dests += _glance_dests(reg, hosts, host, where)
+            file = svc.get("file") or svc["name"]
+            if file == "glance":
+                dests += _site_dests(reg, hosts, [host], where, with_glance=False)
                 comment += ", including the sites Glance checks"
+            elif file == "monitoring":
+                # blackbox_exporter: the same sites, Glance itself and every
+                # host's links
+                dests += _site_dests(reg, hosts, hosts, where, with_glance=True)
+                comment += ", including the sites blackbox_exporter probes"
             if dests:
                 rules.append({"src": "tag:svc-" + svc["name"], "dst": _merge(dests), "comment": comment})
 
@@ -191,16 +197,20 @@ def tailnet_policy(hosts, machines, templates_dir, headscale_base_domain):
     }
 
 
-def _glance_dests(reg, hosts, glance_host, where):
-    """Mirrors compose_up's tasks/glance.yml. Public services and sites with
+def _site_dests(reg, hosts, extra_from, where, with_glance):
+    """Mirrors compose_up's tasks/sites.yml, plus the links outside the
+    inventory of the hosts in extra_from. Public services and sites with
     allowed_ips resolve to the VPS's public IP: not tailnet traffic."""
     dests = []
     control = [h for h in hosts if h["control"]]
     for host in hosts:
         for svc in host["services"]:
             file = svc.get("file") or svc["name"]
-            if (file == "glance" or not svc.get("headscale_node", True)
-                    or not svc.get("dashboard", True) or svc.get("public")):
+            if not svc.get("headscale_node", True) or svc.get("public"):
+                continue
+            if file == "glance" and not with_glance:
+                continue
+            if file != "glance" and not svc.get("dashboard", True):
                 continue
             dests += reg.resolve(f"{svc['name']}:443", where)
         for site in host["sites"]:
@@ -209,8 +219,9 @@ def _glance_dests(reg, hosts, glance_host, where):
                 continue
             # the site's DNS record points to the VPS's tailnet IP
             dests += [("tag:" + c["name"], ["443"]) for c in control]
-    for site in glance_host["glance_extra"]:
-        dests += reg.resolve_url(site.get("url", ""), f"{where}, Glance link {site.get('title')}")
+    for host in extra_from:
+        for site in host["glance_extra"]:
+            dests += reg.resolve_url(site.get("url", ""), f"{where}, link {site.get('title')}")
     return dests
 
 

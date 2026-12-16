@@ -1,0 +1,17 @@
+---
+# Directories this template bind-mounts besides config/, created by the role
+# (tasks/main.yml). The data ones belong to the user each image runs as
+dirs:
+  - config/prometheus
+  - config/prometheus/rules
+  - config/alertmanager
+  - config/loki
+  - config/blackbox
+  - config/snmp
+  - config/grafana/provisioning/datasources
+  - config/grafana/provisioning/dashboards
+  - config/grafana/dashboards
+  - {path: data/prometheus, owner: 65534}
+  - {path: data/alertmanager, owner: 65534}
+  - {path: data/loki, owner: 10001}
+  - {path: data/grafana, owner: 472}

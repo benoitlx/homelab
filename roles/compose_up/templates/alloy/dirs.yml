@@ -1,0 +1,8 @@
+---
+# Directories this template bind-mounts besides config/, created by the role
+dirs:
+  - config/alloy
+  - config/hyperbackup
+  - data
+  # *.prom files other roles write (borgmatic), read by the unix exporter
+  - textfile

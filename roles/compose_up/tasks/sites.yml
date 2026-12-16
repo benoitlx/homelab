@@ -1,0 +1,64 @@
+---
+# The homelab's web sites, from the inventory: every web service of every host
+# (services with their own tailnet node, so not mosquitto), every
+# caddy_host_sites entry and Headplane on the control server. Glance shows
+# them (tasks/glance.yml), the monitoring stack probes them (blackbox
+# exporter). The links outside the inventory (compose_up_glance_extra_sites)
+# are added by each.
+
+# Built as JSON: a template made of {% %} blocks always renders to a string
+- name: Collect the web sites from the inventory
+  ansible.builtin.set_fact:
+    compose_up_sites: "{{ compose_up_sites_json | from_json }}"
+  vars:
+    compose_up_sites_json: >-
+      {% set sites = [] %}
+      {% for host in groups['all'] | sort %}
+      {% for svc in hostvars[host].services | default([], true) %}
+      {% set file = svc.file | default(svc.name) %}
+      {% if file != 'glance' and svc.headscale_node | default(true) and svc.dashboard | default(true) %}
+      {% set app = compose_up_glance_apps[file] | default({}) %}
+      {% set icon = svc.dashboard_icon | default(app.icon | default('')) %}
+      {% set _ = sites.append({
+        'title': svc.dashboard_title | default(app.title | default(svc.name | capitalize)),
+        'url': 'https://' ~ svc.name ~ '.' ~ public_base_domain}
+        | combine({'icon': icon} if icon else {})) %}
+      {% endif %}
+      {% endfor %}
+      {% for site in hostvars[host].caddy_host_sites | default([], true) %}
+      {% if site.dashboard | default(true) %}
+      {% set app = compose_up_glance_apps[site.name] | default({}) %}
+      {% set icon = site.dashboard_icon | default(app.icon | default('')) %}
+      {% set _ = sites.append({
+        'title': site.dashboard_title | default(app.title | default(site.name | capitalize)),
+        'url': 'https://' ~ site.name ~ '.' ~ public_base_domain}
+        | combine({'icon': icon} if icon else {})) %}
+      {% endif %}
+      {% endfor %}
+      {% if hostvars[host].caddy_headplane_domain is defined %}
+      {% set _ = sites.append({
+        'title': 'Headplane',
+        'url': 'https://' ~ hostvars[host].caddy_headplane_domain ~ '/admin/',
+        'icon': 'di:headscale'}) %}
+      {% endif %}
+      {% endfor %}
+      {{ sites | to_json }}
+
+# What blackbox_exporter probes (templates/monitoring): the sites, Glance
+# itself, and every host's links outside the inventory
+- name: List the sites the monitoring stack probes
+  ansible.builtin.set_fact:
+    compose_up_monitoring_probes: "{{ compose_up_monitoring_probes_json | from_json }}"
+  vars:
+    compose_up_monitoring_probes_json: >-
+      {% set ns = namespace(probes=compose_up_sites | default([])) %}
+      {% for host in groups['all'] | sort %}
+      {% for svc in hostvars[host].services | default([], true) if svc.file | default(svc.name) == 'glance' %}
+      {% set ns.probes = ns.probes + [{'title': 'Glance', 'url': 'https://' ~ svc.name ~ '.' ~ public_base_domain}] %}
+      {% endfor %}
+      {% set ns.probes = ns.probes + (hostvars[host].compose_up_glance_extra_sites | default([], true)) %}
+      {% endfor %}
+      {{ ns.probes | to_json }}
+  when: >-
+    compose_up_services_normalized | default([], true)
+    | selectattr('file', 'equalto', 'monitoring') | list | length > 0

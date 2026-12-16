@@ -69,6 +69,18 @@
     compose_up_services_normalized | default([], true)
     | selectattr('file', 'equalto', 'forgejo') | list | length > 0
 
+- name: Check that Grafana's admin password is set
+  ansible.builtin.assert:
+    that: grafana_admin_password | default('') | length >= 16
+    fail_msg: >-
+      grafana_admin_password must be at least 16 characters long (e.g.
+      `openssl rand -base64 24`): it's the local admin, the way into Grafana
+      when Zitadel is down.
+    quiet: true
+  when: >-
+    compose_up_services_normalized | default([], true)
+    | selectattr('file', 'equalto', 'monitoring') | list | length > 0
+
 - name: Check that the arrs' user is set
   ansible.builtin.assert:
     that:
@@ -143,6 +155,49 @@
   loop_control:
     label: "{{ item.path }}"
 
+- name: Collect the web sites, for Glance and the monitoring stack
+  ansible.builtin.include_tasks: sites.yml
+  when: >-
+    compose_up_services_normalized | default([], true)
+    | selectattr('file', 'in', ['glance', 'monitoring']) | list | length > 0
+
+# Config files a template needs besides its compose file, listed in a
+# files.yml next to it: {files: [{src, dest, restart, mode, owner, group}]},
+# src relative to the template's folder, dest to the service's directory,
+# restart the compose service to restart when the file changes. The files are
+# rendered with the service as `item`, like the compose file
+- name: List the config files of the services' templates
+  ansible.builtin.set_fact:
+    compose_up_template_files: "{{ compose_up_template_files_json | from_json }}"
+  vars:
+    compose_up_template_files_json: >-
+      {% set files = [] %}
+      {% for svc in compose_up_services_normalized | default([], true) %}
+      {% set spec = role_path ~ '/templates/' ~ svc.file ~ '/files.yml' %}
+      {% if spec is file %}
+      {% for f in (lookup('ansible.builtin.file', spec) | from_yaml).files %}
+      {% set _ = files.append(f | combine({'service': svc})) %}
+      {% endfor %}
+      {% endif %}
+      {% endfor %}
+      {{ files | to_json }}
+
+- name: Render the config files of the services' templates
+  diff: false # some hold secrets (webhooks, passwords)
+  ansible.builtin.template:
+    src: templates/{{ compose_up_file.service.file }}/{{ compose_up_file.src }}
+    dest: "{{ compose_up_base_dir }}/{{ compose_up_file.service.file }}/{{ compose_up_file.dest }}"
+    owner: "{{ compose_up_file.owner | default('root') }}"
+    group: "{{ compose_up_file.group | default('root') }}"
+    mode: "{{ compose_up_file.mode | default('644') }}"
+  vars:
+    item: "{{ compose_up_file.service }}"
+  loop: "{{ compose_up_template_files }}"
+  loop_control:
+    loop_var: compose_up_file
+    label: "{{ compose_up_file.service.name }}: {{ compose_up_file.dest }}"
+  register: compose_up_template_files_rendered
+
 # 700 like tailscaled sets it on start (the node's private key is in there):
 # any other mode would flip back after each sidecar restart
 - name: Create Tailscale State Directories
@@ -213,6 +268,13 @@
     label: "{{ item.name }}"
   when: item.headscale_node
 
+- name: Install Grafana's dashboards
+  ansible.builtin.include_tasks: monitoring_dashboards.yml
+  loop: "{{ compose_up_services_normalized | default([], true) | selectattr('file', 'equalto', 'monitoring') }}"
+  loop_control:
+    loop_var: monitoring_item
+    label: "{{ monitoring_item.name }}"
+
 - name: Generate Glance's dashboard from the inventory
   ansible.builtin.include_tasks: glance.yml
   when: >-
@@ -227,6 +289,30 @@
   loop: "{{ compose_up_services_normalized | default([], true) }}"
   loop_control:
     label: "{{ item.name }}"
+
+# The containers whose config file changed (files.yml), once each
+- name: Restart the containers whose config files changed
+  community.docker.docker_compose_v2:
+    project_src: "{{ compose_up_base_dir }}/{{ item.project }}/"
+    files:
+      - "docker-compose.yml"
+    services:
+      - "{{ item.service }}"
+    state: restarted
+  loop: "{{ compose_up_files_restarts_json | from_json }}"
+  vars:
+    compose_up_files_restarts_json: >-
+      {% set restarts = [] %}
+      {% for result in compose_up_template_files_rendered.results | default([]) if result.changed %}
+      {% set f = result.compose_up_file %}
+      {% if f.restart is defined %}
+      {% set _ = restarts.append({'project': f.service.file, 'service': f.restart}) %}
+      {% endif %}
+      {% endfor %}
+      {{ restarts | unique | to_json }}
+  when: not ansible_check_mode
+  loop_control:
+    label: "{{ item.project }}: {{ item.service }}"
 
 # Only the Caddy sidecar: the app and the netns container it shares stay up
 - name: Restart the Caddy sidecars whose Caddyfile changed

@@ -59,10 +59,21 @@
     - role: headplane
       tags: [needs-secrets]
 
+# Containers on the VPS (the monitoring stack), each behind its own tailnet
+# node like on pi4. After Headscale and Tailscale: the nodes register to it
+- name: Control Server - Docker services
+  hosts: control_server
+  become: true
+  roles:
+    - docker
+    - role: compose_up
+      tags: [needs-secrets]
+      when: services | default([], true) | length > 0
+
 - name: Control Server - Backup
   hosts: control_server
   become: true
   roles:
     - role: backup
-      tags: [needs-secrets]
+      tags: [needs-secrets, backup]
       when: backup_enabled | default(false)

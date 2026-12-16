@@ -29,6 +29,82 @@ compose_up_forgejo_oidc_admin_group: forgejo-admin
 #   separately, through HACS). Set up when homeassistant_client_id is set
 compose_up_homeassistant_oidc_user_group: home-user
 compose_up_homeassistant_oidc_admin_group: home-admin
+# - Grafana (monitoring): Admin or Viewer, nobody else gets in. Set up when
+#   grafana_client_id is set
+compose_up_monitoring_admin_group: monitoring-admin
+compose_up_monitoring_viewer_group: monitoring-viewer
+
+# Monitoring stack (templates/monitoring)
+# The CPUs its containers may use (Docker's cpuset): on the 2-vCPU VPS, the
+# second one, the first stays free for Caddy and Headscale
+compose_up_monitoring_cpuset: "1"
+# How long Prometheus and Loki keep their data, and Prometheus' cap on disk
+compose_up_monitoring_retention: 30d
+compose_up_monitoring_prometheus_max_size: 8GB
+# Where Alertmanager sends alerts: a Discord webhook URL (channel settings,
+# Integrations). Empty: alerts are only shown in Grafana and Alertmanager
+compose_up_monitoring_discord_webhook: ""
+# Community dashboards provisioned in Grafana (grafana.com id and revision),
+# one folder each. ${DS_PROMETHEUS} / ${DS_LOKI} in them point to the stack's
+# data sources
+compose_up_monitoring_dashboards:
+  - {id: 1860, revision: 46, folder: Machines, name: node-exporter-full}
+  # Same file name as the dashboard it replaced (19908, whose "restarts" counted
+  # samples): the file is overwritten instead of lingering
+  - {id: 19792, revision: 6, folder: Conteneurs, name: cadvisor-docker}
+  - {id: 13639, revision: 2, folder: Journaux, name: logs-app}
+  - {id: 13659, revision: 1, folder: Sites, name: blackbox-http}
+  # replace: other ${...} the dashboard asks for at import
+  - id: 14284
+    revision: 10
+    folder: NAS
+    name: synology-details
+    replace: {VAR_NASDEVICES: nas}
+    # Its temperatures are in °F: drop the queries' conversion, then the unit,
+    # the gauges' max and the color thresholds, by hand in °C
+    regex_replace:
+      - ['\*9/5\)\+32', ')']
+      - ['"fahrenheit"', '"celsius"']
+      - ['"(max|value)": 140\b', '"\1": 60']
+      - ['("(?:dark-)?yellow",\s*"value": )100\b', '\g<1>38']
+      - ['"value": 135\b', '"value": 57']
+      - ['"value": 138\b', '"value": 59']
+      - ['"value": 176\b', '"value": 80']
+
+# Devices snmp_exporter queries over SNMP v3: [{name, address, modules}],
+# name becomes the host label. Empty: no SNMP. The modules are the image's
+# (prom/snmp-exporter's snmp.yml), the default ones fit a Synology NAS
+# Alert when a host's last successful borgmatic run, or a Hyper Backup task's,
+# is older than this (they run nightly; set it above a weekly task's period)
+compose_up_monitoring_backup_max_age_hours: 26
+compose_up_monitoring_hyperbackup_max_age_hours: 26
+
+# The hosts' alerts: disk usage (%), CPU/SoC temperature (°C)
+compose_up_monitoring_disk_warning_percent: 85
+compose_up_monitoring_disk_critical_percent: 95
+compose_up_monitoring_host_temperature: 75
+
+compose_up_monitoring_snmp_targets: []
+compose_up_monitoring_snmp_modules: [system, if_mib, ucd_system_stats, ucd_memory, synology]
+compose_up_monitoring_snmp_username: ""
+compose_up_monitoring_snmp_auth_password: ""
+compose_up_monitoring_snmp_priv_password: ""
+
+# Grafana Alloy agent (templates/alloy, with headscale_node: false)
+# Where it pushes: the monitoring stack's tailnet node
+compose_up_alloy_target: "monitor.{{ headscale_base_domain }}"
+# The host label of everything it sends
+compose_up_alloy_host: "{{ inventory_hostname.split('.')[0] }}"
+# Docker's data directory, which cAdvisor reads (`docker info`: Docker Root Dir)
+compose_up_alloy_docker_root: /var/lib/docker
+# containerd's socket, for cAdvisor ("" where there's none: DSM). Must exist,
+# or Docker creates a directory in its place
+compose_up_alloy_containerd_socket: /run/containerd/containerd.sock
+# Where Alloy listens for syslog (RFC 5424 over TCP), e.g. "127.0.0.1:1514" for
+# DSM's Log Center (Log Sending). Empty: no syslog
+compose_up_alloy_syslog_listen: ""
+# Synology NAS: also export the result of Hyper Backup's tasks (hyperbackup_*)
+compose_up_alloy_hyperbackup: false
 
 # Run the Tailscale sidecars in userspace mode: only for a host whose kernel
 # or Docker can't give them a tun device and its firewall rules (they then see
@@ -62,6 +138,7 @@ compose_up_glance_apps:
   vocab: {title: Vocab, icon: "mdi:translate"}
   jellyfin: {title: Jellyfin, icon: "di:jellyfin"}
   seerr: {title: Seerr, icon: "di:jellyseerr"}
+  monitoring: {title: Grafana, icon: "di:grafana"}
   bentopdf: {title: BentoPDF, icon: "di:bentopdf"}
 
 # Links that aren't services of this inventory: [{title, url, icon}]

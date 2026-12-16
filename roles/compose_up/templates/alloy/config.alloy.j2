@@ -1,0 +1,189 @@
+// Rendered by Ansible (roles/compose_up/templates/alloy). Everything is sent
+// to {{ compose_up_alloy_target }}, labelled host="{{ compose_up_alloy_host }}"
+
+// ---- Metrics ----
+
+// The host, like node_exporter. The textfile directory holds the metrics
+// other roles write (borgmatic's last run)
+prometheus.exporter.unix "host" {
+  procfs_path = "/proc"
+  sysfs_path  = "/sys"
+  rootfs_path = "/rootfs"
+
+  textfile {
+    directory = "/rootfs{{ compose_up_base_dir }}/{{ item.file }}/textfile"
+  }
+
+  filesystem {
+    mount_points_exclude = "^/(dev|proc|run|sys|var/lib/docker/.+|volume[0-9]+/@docker/.+)($|/)"
+    fs_types_exclude     = "^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|mqueue|nsfs|overlay|proc|pstore|rpc_pipefs|securityfs|squashfs|sysfs|tracefs|tmpfs)$"
+  }
+}
+
+discovery.relabel "host" {
+  targets = prometheus.exporter.unix.host.targets
+
+  rule {
+    target_label = "job"
+    replacement  = "node"
+  }
+  rule {
+    target_label = "instance"
+    replacement  = "{{ compose_up_alloy_host }}"
+  }
+}
+
+prometheus.scrape "host" {
+  targets         = discovery.relabel.host.output
+  scrape_interval = "30s"
+  forward_to      = [prometheus.remote_write.monitor.receiver]
+}
+
+// The containers, like cAdvisor. Its own default is to read every
+// container's cgroups each second: by far Alloy's biggest CPU cost on pi4's
+// ~40 containers. Every 30 s matches the scrape interval. Of the containers'
+// Docker labels, only the compose ones (the dashboards filter on them)
+prometheus.exporter.cadvisor "containers" {
+  docker_host                  = "unix:///var/run/docker.sock"
+  docker_only                  = true
+  storage_duration             = "2m"
+  housekeeping_interval        = "30s"
+  store_container_labels       = false
+  allowlisted_container_labels = ["com.docker.compose.project", "com.docker.compose.service"]
+}
+
+discovery.relabel "containers" {
+  targets = prometheus.exporter.cadvisor.containers.targets
+
+  rule {
+    target_label = "job"
+    replacement  = "cadvisor"
+  }
+  rule {
+    target_label = "instance"
+    replacement  = "{{ compose_up_alloy_host }}"
+  }
+}
+
+prometheus.scrape "containers" {
+  targets         = discovery.relabel.containers.output
+  scrape_interval = "30s"
+  forward_to      = [prometheus.remote_write.monitor.receiver]
+}
+
+// Alloy itself: its "up" tells whether the host still reports
+prometheus.exporter.self "alloy" { }
+
+discovery.relabel "alloy" {
+  targets = prometheus.exporter.self.alloy.targets
+
+  rule {
+    target_label = "job"
+    replacement  = "alloy"
+  }
+  rule {
+    target_label = "instance"
+    replacement  = "{{ compose_up_alloy_host }}"
+  }
+}
+
+prometheus.scrape "alloy" {
+  targets         = discovery.relabel.alloy.output
+  scrape_interval = "30s"
+  forward_to      = [prometheus.remote_write.monitor.receiver]
+}
+
+prometheus.remote_write "monitor" {
+  endpoint {
+    url = "http://{{ compose_up_alloy_target }}:9090/api/v1/write"
+  }
+  external_labels = {
+    host = "{{ compose_up_alloy_host }}",
+  }
+}
+
+// ---- Logs ----
+
+// The containers' output (the Caddy sidecars' access logs among them)
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "docker_logs" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "project"
+  }
+}
+
+loki.source.docker "containers" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  relabel_rules = discovery.relabel.docker_logs.rules
+  labels        = { job = "docker" }
+  forward_to    = [loki.write.monitor.receiver]
+}
+
+// journald: SSH, borgmatic, Caddy and Headscale on the VPS, DSM's services...
+loki.relabel "journal" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "level"
+  }
+}
+
+loki.source.journal "journal" {
+  max_age       = "12h"
+  relabel_rules = loki.relabel.journal.rules
+  labels        = { job = "journal" }
+  forward_to    = [loki.write.monitor.receiver]
+}
+
+{% if compose_up_alloy_syslog_listen | length > 0 %}
+// Syslog, from what can't write to journald or Docker: DSM's Log Center
+// (Log Sending to {{ compose_up_alloy_syslog_listen }}, TCP, IETF format)
+loki.relabel "syslog" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__syslog_message_app_name"]
+    target_label  = "app"
+  }
+  rule {
+    source_labels = ["__syslog_message_severity"]
+    target_label  = "level"
+  }
+}
+
+loki.source.syslog "syslog" {
+  listener {
+    address  = "{{ compose_up_alloy_syslog_listen }}"
+    protocol = "tcp"
+    labels   = { job = "syslog" }
+  }
+  relabel_rules = loki.relabel.syslog.rules
+  forward_to    = [loki.write.monitor.receiver]
+}
+
+{% endif %}
+loki.write "monitor" {
+  endpoint {
+    url = "http://{{ compose_up_alloy_target }}:3100/loki/api/v1/push"
+  }
+  external_labels = {
+    host = "{{ compose_up_alloy_host }}",
+  }
+}

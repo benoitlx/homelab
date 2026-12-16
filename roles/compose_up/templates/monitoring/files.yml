@@ -1,0 +1,37 @@
+---
+# Config files rendered next to the compose file (tasks/main.yml), and the
+# container restarted when one changes
+files:
+  - src: prometheus.yml.j2
+    dest: config/prometheus/prometheus.yml
+    restart: prometheus
+  - src: rules.yml.j2
+    dest: config/prometheus/rules/monitoring.yml
+    restart: prometheus
+  # Holds the Discord webhook: readable by Alertmanager's user only
+  - src: alertmanager.yml.j2
+    dest: config/alertmanager/alertmanager.yml
+    restart: alertmanager
+    group: "65534"
+    mode: "640"
+  # Prometheus watches it: a new site is probed without a restart
+  - src: blackbox-targets.yml.j2
+    dest: config/prometheus/blackbox-targets.yml
+  - src: blackbox.yml.j2
+    dest: config/blackbox/blackbox.yml
+    restart: blackbox
+  # SNMP v3 credentials: readable by snmp_exporter's user only
+  - src: snmp-auth.yml.j2
+    dest: config/snmp/auth.yml
+    restart: snmp
+    group: "65534"
+    mode: "640"
+  - src: loki.yml.j2
+    dest: config/loki/loki.yml
+    restart: loki
+  - src: grafana/datasources.yml.j2
+    dest: config/grafana/provisioning/datasources/datasources.yml
+    restart: grafana
+  - src: grafana/dashboards.yml.j2
+    dest: config/grafana/provisioning/dashboards/dashboards.yml
+    restart: grafana
