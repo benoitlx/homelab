@@ -1,0 +1,26 @@
+---
+# Directories this template bind-mounts besides config/, created by the role
+# (tasks/main.yml): Synology's Docker fails on a missing bind mount source.
+# slskd takes ownership of its directory (PUID/PGID), DroppedNeedle doesn't:
+# its own belong to the share's user. slskd refuses to start without its
+# download directories, in the media share
+dirs:
+  - config/slskd
+  - path: config/droppedneedle
+    owner: "{{ compose_up_arrs_puid }}"
+    group: "{{ compose_up_arrs_pgid }}"
+  - path: cache
+    owner: "{{ compose_up_arrs_puid }}"
+    group: "{{ compose_up_arrs_pgid }}"
+  - path: plugins
+    owner: "{{ compose_up_arrs_puid }}"
+    group: "{{ compose_up_arrs_pgid }}"
+  - path: imports
+    owner: "{{ compose_up_arrs_puid }}"
+    group: "{{ compose_up_arrs_pgid }}"
+  - path: "{{ compose_up_arrs_media_dir }}/telechargements/slskd/complete"
+    owner: "{{ compose_up_arrs_puid }}"
+    group: "{{ compose_up_arrs_pgid }}"
+  - path: "{{ compose_up_arrs_media_dir }}/telechargements/slskd/incomplete"
+    owner: "{{ compose_up_arrs_puid }}"
+    group: "{{ compose_up_arrs_pgid }}"

@@ -21,6 +21,18 @@ compose_up_arrs_media_dir: /volume1/30_media
 # compose_up_arrs_puid:
 # compose_up_arrs_pgid:
 
+# Music (templates/droppedneedle), as the same user in the same share. A
+# Soulseek account (created on first sign-in), slskd's web UI password and
+# the API key DroppedNeedle uses, from Vaultwarden (see docs/music.md)
+compose_up_music_soulseek_username: ""
+compose_up_music_soulseek_password: ""
+compose_up_music_slskd_password: ""
+compose_up_music_slskd_api_key: ""
+# What Soulseek peers get from the library: simultaneous uploads, total speed
+# in KiB/s
+compose_up_music_upload_slots: 5
+compose_up_music_upload_speed_limit: 5000
+
 # Sign-in with Zitadel. Role keys of the matching Zitadel project, read from
 # the "groups" claim that the flatRoles Action adds (see docs/zitadel.md)
 # - Forgejo: members of this group become admins (and lose it without it)
@@ -139,6 +151,7 @@ compose_up_glance_apps:
   jellyfin: {title: Jellyfin, icon: "di:jellyfin"}
   seerr: {title: Seerr, icon: "di:jellyseerr"}
   monitoring: {title: Grafana, icon: "di:grafana"}
+  droppedneedle: {title: Musique, icon: "di:music-assistant"}
   bentopdf: {title: BentoPDF, icon: "di:bentopdf"}
 
 # Links that aren't services of this inventory: [{title, url, icon}]

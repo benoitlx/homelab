@@ -1,0 +1,3 @@
+---
+# DroppedNeedle's web UI, behind the Caddy sidecar
+caddy_port: 8688
