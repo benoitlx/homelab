@@ -30,7 +30,7 @@ services:
   prowlarr:
     <<: *linuxserver
     container_name: prowlarr
-    image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls172
+    image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls173
     volumes:
       - {{ compose_up_base_dir }}/{{ item.file }}/config/prowlarr:/config
 
