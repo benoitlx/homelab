@@ -1,0 +1,76 @@
+# Music: DroppedNeedle (requests of an album or a single track, library,
+# player, OpenSubsonic and Jellyfin APIs for the apps) and slskd, the Soulseek
+# client it downloads with. One tailnet node; DroppedNeedle's UI behind the
+# Caddy sidecar (caddy_port.yml), slskd's on its own port (ports.yml).
+#
+# Like the arrs, they write as svc-arr (compose_up_arrs_puid/pgid) in the
+# media share, mounted whole as /data so that an import is a rename:
+#   /data/telechargements/slskd/   slskd's downloads (complete, incomplete)
+#   /data/musiques/                the library, shared on Soulseek read-only
+# Settings that only exist in DroppedNeedle's UI (slskd, library, SSO): see
+# docs/music.md
+include:
+  - ts-service.yml
+{% if not item.public and (item.headscale_node | default(true)) and (item.tls | default(true)) %}
+  - caddy-sidecar.yml
+{% endif %}
+
+services:
+  droppedneedle:
+    container_name: droppedneedle
+    image: droppedneedle/droppedneedle:v3.4.0
+    environment:
+      - PUID={{ compose_up_arrs_puid }}
+      - PGID={{ compose_up_arrs_pgid }}
+      # Group-writable files, like the share's ACLs expect
+      - UMASK=002
+      - TZ=Europe/Paris
+      - PORT=8688
+      - SLSKD_DOWNLOADS_PATH=/data/telechargements/slskd/complete
+    volumes:
+      - {{ compose_up_base_dir }}/{{ item.file }}/config/droppedneedle:/app/config
+      # Its SQLite database (library.db) and backups: a local disk
+      - {{ compose_up_base_dir }}/{{ item.file }}/cache:/app/cache
+      - {{ compose_up_base_dir }}/{{ item.file }}/plugins:/app/plugins
+      - {{ compose_up_base_dir }}/{{ item.file }}/imports:/app/imports
+      - {{ compose_up_arrs_media_dir }}:/data
+    network_mode: service:netns
+    depends_on:
+      - ts-sidecar
+    restart: unless-stopped
+
+  # Soulseek. Web UI on 5030 (ports.yml); DroppedNeedle reaches its API on
+  # localhost (same network namespace) with the API key. Other peers connect
+  # on 50300/tcp, published on the NAS's LAN address (published_ports.yml)
+  slskd:
+    container_name: slskd
+    image: slskd/slskd:0.26.2
+    # The secrets come from Vaultwarden ($ doubled: Compose would expand it)
+    environment:
+      - PUID={{ compose_up_arrs_puid }}
+      - PGID={{ compose_up_arrs_pgid }}
+      - TZ=Europe/Paris
+      - SLSKD_SLSK_USERNAME={{ compose_up_music_soulseek_username | replace('$', '$$') }}
+      - SLSKD_SLSK_PASSWORD={{ compose_up_music_soulseek_password | replace('$', '$$') }}
+      - SLSKD_SLSK_LISTEN_PORT=50300
+      - SLSKD_HTTP_PORT=5030
+      - SLSKD_USERNAME=admin
+      - SLSKD_PASSWORD={{ compose_up_music_slskd_password | replace('$', '$$') }}
+      # For DroppedNeedle, from localhost only
+      - SLSKD_API_KEY=role=Administrator;cidr=127.0.0.1/32,::1/128;{{ compose_up_music_slskd_api_key | replace('$', '$$') }}
+      - SLSKD_REMOTE_CONFIGURATION=true
+      - SLSKD_SHARED_DIR=/data/musiques
+      - SLSKD_DOWNLOADS_DIR=/data/telechargements/slskd/complete
+      - SLSKD_INCOMPLETE_DIR=/data/telechargements/slskd/incomplete
+      - SLSKD_UPLOAD_SLOTS={{ compose_up_music_upload_slots }}
+      - SLSKD_UPLOAD_SPEED_LIMIT={{ compose_up_music_upload_speed_limit }}
+    volumes:
+      - {{ compose_up_base_dir }}/{{ item.file }}/config/slskd:/app
+      # Same paths as DroppedNeedle's: the downloads it imports, the library
+      # it shares (read-only)
+      - {{ compose_up_arrs_media_dir }}/telechargements:/data/telechargements
+      - {{ compose_up_arrs_media_dir }}/musiques:/data/musiques:ro
+    network_mode: service:netns
+    depends_on:
+      - ts-sidecar
+    restart: unless-stopped

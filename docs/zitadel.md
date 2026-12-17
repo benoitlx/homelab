@@ -16,6 +16,7 @@ check:
 | Project | Applications | Roles | Read by |
 |---|---|---|---|
 | Medias | Jellyfin, Seerr | `jellyfin-admin`, `jellyfin-user` | Jellyfin's SSO-Auth plugin (Role Claim `groups`) |
+| Music | DroppedNeedle | `music-user` | none: Zitadel's *Check authorization on authentication* keeps the others out, roles are set in DroppedNeedle (see [music.md](music.md)) |
 | Tailnet | Headscale and Headplane (one application, both redirect URIs) | `tailnet-admin`, `tailnet-user` | Headscale (`headscale_oidc_allowed_groups`); Headplane has its own roles, new users wait for an admin's approval |
 | Maison | Home Assistant | `home-admin`, `home-user` | the hass-oidc-auth integration (`compose_up_homeassistant_oidc_*_group`) |
 | Forgejo | Forgejo | `forgejo-admin`, `forgejo-user` | Forgejo (`compose_up_forgejo_oidc_admin_group`) |

@@ -1,0 +1,6 @@
+---
+# Published on the NAS's LAN address (templates/ts-service): other Soulseek
+# peers reach slskd here, through the router's port forward. Must match
+# SLSKD_SLSK_LISTEN_PORT
+published_ports:
+  - "50300:50300/tcp"

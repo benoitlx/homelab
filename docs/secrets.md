@@ -42,6 +42,10 @@ Unlock the vault with `rbw unlock` before running a playbook. `rbw` reads from a
 | `nas_snmp_username` | SNMP v3 user of the NAS, read by the monitoring stack's snmp_exporter (`compose_up_monitoring_snmp_*`) |
 | `nas_snmp_auth_password` | its authentication password (SHA), at least 8 characters |
 | `nas_snmp_priv_password` | its privacy password (AES), at least 8 characters |
+| `soulseek_username` | Soulseek account of the music service's slskd (created on first sign-in), see [music.md](music.md) |
+| `soulseek_password` | its password |
+| `slskd_password` | slskd's web UI password (user `admin`), at least 12 characters |
+| `slskd_api_key` | the API key DroppedNeedle uses to drive slskd, at least 16 characters (`openssl rand -hex 32`) |
 | `homeassistant_client_id` | OIDC client id, created for Home Assistant in Zitadel's console; optional, the deployment then sets up Home Assistant's Zitadel sign-in (needs the hass-oidc-auth integration, see [zitadel.md](zitadel.md)) | `inventory/group_vars/all.yml` | `compose_up` (homeassistant) |
 | `homeassistant_client_secret` | OIDC client secret, created for Home Assistant in Zitadel's console | `inventory/group_vars/all.yml` | `compose_up` (homeassistant) |
 | `forgejo_runner_secret` | 40 hex chars (`openssl rand -hex 20`), shared by Forgejo and its Actions runners: Forgejo derives the runner's id and token from it. Changing it registers a new runner, delete the old one in Forgejo | `inventory/group_vars/all.yml` | `forgejo_runner` |

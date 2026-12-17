@@ -1,0 +1,4 @@
+---
+# Ports other tailnet nodes reach directly, by name (`reaches`): slskd's web
+# UI, no Caddy in front
+slskd: 5030

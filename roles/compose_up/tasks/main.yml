@@ -94,7 +94,25 @@
     quiet: true
   when: >-
     compose_up_services_normalized | default([], true)
-    | selectattr('file', 'equalto', 'arrs') | list | length > 0
+    | selectattr('file', 'in', ['arrs', 'droppedneedle']) | list | length > 0
+
+- name: Check that the music service's secrets are set
+  ansible.builtin.assert:
+    that:
+      - compose_up_music_soulseek_username | length > 0
+      - compose_up_music_soulseek_password | length > 0
+      - compose_up_music_slskd_password | length >= 12
+      - compose_up_music_slskd_api_key | length >= 16
+    fail_msg: >-
+      DroppedNeedle's slskd needs a Soulseek account
+      (compose_up_music_soulseek_username/password), a web UI password of at
+      least 12 characters (compose_up_music_slskd_password) and an API key of
+      at least 16 (compose_up_music_slskd_api_key): see docs/music.md.
+    quiet: true
+  no_log: true
+  when: >-
+    compose_up_services_normalized | default([], true)
+    | selectattr('file', 'equalto', 'droppedneedle') | list | length > 0
 
 - name: Create Compose Directories
   ansible.builtin.file:
@@ -120,10 +138,12 @@
 
 # Other directories a template bind-mounts, listed in a dirs.yml next to it:
 # Synology's Docker doesn't create a missing bind mount source like Debian's
-# does, it fails. An entry is a path relative to the service's directory, or
-# {path, owner, group} for an image that runs as a non-root user and must
-# write there ({dirs: [cache, {path: config/app, owner: 1000}]}). Built as
-# JSON: a template made of {% %} blocks always renders to a string
+# does, it fails. An entry is a path relative to the service's directory (or
+# absolute, e.g. in the media share), or {path, owner, group} for an image
+# that runs as a non-root user and must write there ({dirs: [cache, {path:
+# config/app, owner: 1000}]}). dirs.yml is a template: it can use the
+# inventory's variables. Built as JSON: a template made of {% %} blocks always
+# renders to a string
 - name: List the extra directories of the services' templates
   ansible.builtin.set_fact:
     compose_up_extra_dirs: "{{ compose_up_extra_dirs_json | from_json }}"
@@ -133,10 +153,11 @@
       {% for svc in compose_up_services_normalized | default([], true) %}
       {% set spec = role_path ~ '/templates/' ~ svc.file ~ '/dirs.yml' %}
       {% if spec is file %}
-      {% for dir in (lookup('ansible.builtin.file', spec) | from_yaml).dirs %}
+      {% for dir in (lookup('ansible.builtin.template', spec) | from_yaml).dirs %}
       {% set dir = dir if dir is mapping else {'path': dir} %}
       {% set _ = dirs.append({
-        'path': compose_up_base_dir ~ '/' ~ svc.file ~ '/' ~ dir.path,
+        'path': dir.path if dir.path.startswith('/')
+          else compose_up_base_dir ~ '/' ~ svc.file ~ '/' ~ dir.path,
         'owner': dir.owner | default('root'),
         'group': dir.group | default(dir.owner | default('root'))}) %}
       {% endfor %}
