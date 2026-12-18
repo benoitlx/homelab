@@ -22,6 +22,7 @@ zitadel_admin_password: "your-zitadel-initial-admin-password"
 
 vaultwarden_client_id: "your-vaultwarden-oidc-client-id"
 vaultwarden_client_secret: "your-vaultwarden-oidc-client-secret"
+vaultwarden_zitadel_project_id: "your-vault-project-id-in-zitadel"
 
 # 64 hex chars, e.g. `openssl rand -hex 32`. Cannot be changed later: it
 # encrypts the secrets Forgejo stores in its database
