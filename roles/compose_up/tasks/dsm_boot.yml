@@ -1,0 +1,16 @@
+---
+- name: Create DSM's boot scripts directory
+  ansible.builtin.file:
+    path: "{{ compose_up_dsm_boot_script_path | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '755'
+
+- name: Install the script starting the containers DSM leaves stopped at boot
+  ansible.builtin.template:
+    src: _dsm/compose-netns.sh.j2
+    dest: "{{ compose_up_dsm_boot_script_path }}"
+    owner: root
+    group: root
+    mode: '755'

@@ -13,6 +13,12 @@ compose_up_install_requests: false
 # renovate: datasource=pypi depName=requests
 compose_up_requests_version: "2.34.2"
 
+# On DSM, Container Manager ignores the compose dependencies at boot and leaves
+# the containers sharing a netns container's network stopped: set true there to
+# install a boot script that starts them (templates/_dsm)
+compose_up_dsm_boot_script: false
+compose_up_dsm_boot_script_path: /usr/local/etc/rc.d/compose-netns.sh
+
 # The arrs service (templates/arrs): the media share it downloads into and
 # sorts (films/, series/, telechargements/), and the user its containers write
 # as. No default for the user: set the UID/GID of a dedicated account with
