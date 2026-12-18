@@ -1,0 +1,60 @@
+#!/bin/bash
+# {{ ansible_managed }}
+#
+# At boot, DSM's Container Manager starts the containers one by one, without
+# their compose dependencies: those sharing the network of a netns container
+# (see ts-service.yml.j2) are tried before it, fail, and aren't retried. This
+# starts them once their netns container runs.
+#
+# DSM runs /usr/local/etc/rc.d/*.sh with "start" at the end of the boot. To run
+# one pass by hand: sudo {{ compose_up_dsm_boot_script_path }} run
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+
+log() { logger -t compose-netns "$*"; echo "$*"; }
+
+# The stopped containers whose netns container runs. A service whose netns is
+# stopped too was stopped on purpose: it's left alone.
+waiting() {
+  docker ps -aq --filter status=exited --filter status=created |
+    xargs -r docker inspect --format \
+      '{% raw %}{{.Name}} {{.HostConfig.NetworkMode}} {{.HostConfig.RestartPolicy.Name}}{% endraw %}' |
+    while read -r name network policy; do
+      [[ $network == container:* && $policy != no ]] || continue
+      running=$(docker inspect --format '{% raw %}{{.State.Running}}{% endraw %}' "${network#container:}" 2>/dev/null)
+      [[ $running == true ]] && echo "${name#/}"
+    done
+}
+
+# The Tailscale sidecars first: the rest of their service needs the tailnet
+pass() {
+  local names name
+  names=$(waiting)
+  for name in $(grep -- '-ts-sidecar-' <<<"$names") $(grep -v -- '-ts-sidecar-' <<<"$names"); do
+    if docker start "$name" >/dev/null; then
+      log "started $name"
+    else
+      log "failed to start $name"
+    fi
+  done
+}
+
+# Container Manager takes a while to start, then starts the containers for
+# about a minute: check every 15 seconds for 15 minutes
+boot() {
+  local i
+  for ((i = 0; i < 60; i++)); do
+    docker info >/dev/null 2>&1 && pass
+    sleep 15
+  done
+}
+
+case "$1" in
+  # In the background: DSM waits for this script before running the next one
+  start) boot >/dev/null 2>&1 </dev/null & ;;
+  run) pass ;;
+  stop) ;;
+  *)
+    echo "Usage: $0 {start|run}" >&2
+    exit 1
+    ;;
+esac

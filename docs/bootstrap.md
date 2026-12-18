@@ -404,6 +404,19 @@ stack alerts when a task fails or hasn't succeeded for
 `compose_up_monitoring_hyperbackup_max_age_hours` (26 by default: raise it for
 a weekly task).
 
+### Synology NAS: containers after a reboot
+
+At boot, Container Manager starts the containers one by one and ignores their
+compose dependencies: those sharing the network of their service's `netns`
+container fail and stay stopped. With `compose_up_dsm_boot_script: true` in
+`host_vars/nas.yml`, `/usr/local/etc/rc.d/compose-netns.sh` starts them during
+the 15 minutes after the boot. It leaves alone a service whose `netns` is
+stopped, but restarts a single container stopped by hand before the reboot.
+
+Run one pass by hand with
+`sudo /usr/local/etc/rc.d/compose-netns.sh run`; its logs are in
+`/var/log/messages`, under `compose-netns`.
+
 ### Hosts and services
 
 Every host running Alloy is alerted on when it stops reporting (HostSilent),

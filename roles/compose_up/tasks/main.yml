@@ -5,6 +5,10 @@
     name: "requests=={{ compose_up_requests_version }}"
   when: compose_up_install_requests
 
+- name: Start the services' containers after a reboot of DSM
+  ansible.builtin.include_tasks: dsm_boot.yml
+  when: compose_up_dsm_boot_script
+
 # compose_up_only picks the services to deploy, by name: one, several
 # separated by commas (-e compose_up_only=request,dash), or a list
 # (-e '{"compose_up_only": ["request", "dash"]}'). Undefined: all of them
