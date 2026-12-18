@@ -1,0 +1,8 @@
+---
+# First-generation Shellys push their state here every 15 seconds (CoIoT).
+# Without it, Home Assistant only polls them, and marks them unavailable when
+# a poll fails. Set each Shelly's CoIoT peer to <host's LAN address>:5683 by
+# hand: Home Assistant's own repair sets its container's address, which they
+# can't reach
+published_ports:
+  - "5683:5683/udp"
