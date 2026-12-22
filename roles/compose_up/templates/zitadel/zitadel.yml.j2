@@ -22,7 +22,7 @@ services:
 
   zitadel:
     container_name: zitadel
-    image: ghcr.io/zitadel/zitadel:v4.16.0
+    image: ghcr.io/zitadel/zitadel:v4.23.2
     command: ["start-from-init", "--masterkeyFromEnv"]
     environment:
       ZITADEL_MASTERKEY: "{{ zitadel_masterkey }}"
