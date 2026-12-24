@@ -7,7 +7,7 @@ include:
 services:
   homeassistant:
     container_name: homeassistant 
-    image: ghcr.io/home-assistant/home-assistant:2026.12.2
+    image: ghcr.io/home-assistant/home-assistant:2026.12.3
     volumes:
       - {{ compose_up_base_dir }}/{{ item.file }}/config:/config
       - /etc/localtime:/etc/localtime:ro
