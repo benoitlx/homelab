@@ -11,3 +11,9 @@ backup_server_borg: "{{ backup_remote_path | default('/usr/local/bin/borg') }}"
 
 # DSM's user home service puts every home here
 backup_server_home: "/var/services/homes/{{ backup_server_user }}"
+
+# Machines Ansible doesn't manage (a desktop, a laptop) that back up here with
+# their own Borg client (Pika Backup, Vorta, borgmatic): [{name, key}]. Each
+# gets the same restriction as the hosts above, in <base>/<name>; the key is
+# its SSH public key, one line, not a secret.
+backup_server_extra_clients: []

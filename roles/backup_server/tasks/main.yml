@@ -6,6 +6,21 @@
          | map('extract', hostvars) | selectattr('backup_enabled', 'defined')
          | selectattr('backup_enabled') | map(attribute='inventory_hostname') }}
 
+- name: Check the machines that aren't in the inventory
+  ansible.builtin.assert:
+    that:
+      - item.name is match('^[a-z0-9][a-z0-9-]*$')
+      - item.name not in groups['all']
+      - item.key | trim is match('^(ssh-|sk-|ecdsa-)\\S+ \\S+')
+      - "'\\n' not in item.key | trim"
+    fail_msg: >-
+      {{ item.name | default('?') }}: name is lowercase letters, digits and
+      dashes, and not an inventory host's; key is one SSH public key line
+    quiet: true
+  loop: "{{ backup_server_extra_clients }}"
+  loop_control:
+    label: "{{ item.name | default('?') }}"
+
 # roles/backup creates the key on each host: it must have been deployed there
 # once before
 - name: Read each host's Borg SSH key
@@ -35,7 +50,8 @@
     mode: '700'
 
 # The whole file: a host removed from the inventory, or whose backups are
-# turned off, loses its access
+# turned off, loses its access, like a machine removed from
+# backup_server_extra_clients
 - name: Authorize each host's key, restricted to borg serve in its directory
   ansible.builtin.template:
     src: authorized_keys.j2

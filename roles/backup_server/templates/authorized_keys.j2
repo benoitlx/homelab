@@ -1,6 +1,10 @@
 # {{ ansible_managed }}
 # One key per host with backup_enabled (roles/backup), which may only run
-# borg serve in its own repository
+# borg serve in its own repository, then the machines of
+# backup_server_extra_clients, likewise
 {% for result in backup_server_keys.results %}
 command="{{ backup_server_borg }} serve --restrict-to-path {{ backup_server_base }}/{{ result.item }}",restrict {{ result.content | b64decode | trim }}
+{% endfor %}
+{% for client in backup_server_extra_clients %}
+command="{{ backup_server_borg }} serve --restrict-to-path {{ backup_server_base }}/{{ client.name }}",restrict {{ client.key | trim }}
 {% endfor %}
