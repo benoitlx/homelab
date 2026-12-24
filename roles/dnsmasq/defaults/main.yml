@@ -1,0 +1,27 @@
+---
+# dnsmasq: DNS forwarder and DHCP server for the home LAN. The LAN's
+# addresses and MACs belong in the inventory's host_vars.
+
+# Address of this host on the LAN; dnsmasq answers there and on 127.0.0.1
+dnsmasq_lan_ip: "{{ ansible_default_ipv4.address }}"
+
+# Upstream resolvers. /etc/resolv.conf is ignored (no-resolv): on a tailnet
+# member it points at Tailscale's resolver, which would make the house's DNS
+# depend on Tailscale.
+dnsmasq_upstream_servers:
+  - 8.8.8.8
+  - 8.8.4.4
+
+# DHCP. dnsmasq_dhcp_range: [first, last, lease time]
+dnsmasq_dhcp_enabled: true
+dnsmasq_dhcp_range: []
+dnsmasq_gateway: ""
+# DNS servers handed out, after this host. Put one that doesn't depend on
+# this host (the router), so the LAN keeps its DNS when it is down.
+dnsmasq_fallback_dns: []
+
+# Fixed addresses: [{mac, name, ip}]. Also list devices configured with a
+# static IP inside the DHCP range: dnsmasq then never gives their address away.
+dnsmasq_dhcp_hosts: []
+
+dnsmasq_cache_size: 1000
