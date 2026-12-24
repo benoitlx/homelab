@@ -42,4 +42,4 @@ forgejo_runner_rust: false
 forgejo_runner_rust_targets: []
 forgejo_runner_trunk: false
 # renovate: datasource=github-releases depName=trunk-rs/trunk
-forgejo_runner_trunk_version: "0.22.2"
+forgejo_runner_trunk_version: "0.22.3"
