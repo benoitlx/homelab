@@ -82,6 +82,30 @@ variables in `inventory/group_vars/all.yml`.
 7. **Copy it off-site** with Hyper Backup: a task for the `01_backup` folder to
    the cloud destination of your choice, encrypted, after the snapshots.
 
+## Back up a machine outside the inventory
+
+A desktop or laptop that Ansible doesn't manage can use the same repositories
+with its own Borg client (Pika Backup, Vorta, borgmatic). Its key gets the
+same restriction: `borg serve` in `01_backup/borg/<name>` only.
+
+1. **Create an SSH key for Borg on the machine**, not your usual one. If it
+   lives in Vaultwarden and is served by `rbw`'s SSH agent, backups only run
+   while the vault is unlocked; a key file without a passphrase
+   (`ssh-keygen -t ed25519 -N "" -f ~/.ssh/borg_ed25519`) also runs when it
+   is locked.
+2. **Declare it** in the NAS's host_vars, then run `just playbook-deploy-nas`:
+   ```yaml
+   backup_server_extra_clients:
+     - name: pc
+       key: "ssh-ed25519 AAAA... borg@pc"
+   ```
+   The name is the repository's directory: lowercase letters, digits and
+   dashes, and not an inventory host's. Removing the entry revokes the key;
+   the repository stays.
+3. **Point the client at** `ssh://svc-borg@nas.<base domain>/volume1/01_backup/borg/<name>`
+   and let it create the repository, encrypted (`repokey`), with its own
+   passphrase, kept in Vaultwarden and on paper.
+
 ## Create the passphrase
 
 The passphrase encrypts the repositories: without it, **the backups can't be
