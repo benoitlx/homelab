@@ -4,7 +4,7 @@ include:
 services:
   wizarr:
     container_name: wizarr
-    image: ghcr.io/wizarrrr/wizarr:v2026.12.0
+    image: ghcr.io/wizarrrr/wizarr:v2026.12.2
     volumes:
       - {{ compose_up_base_dir }}/{{ item.file }}/config:/data/database
     restart: unless-stopped
