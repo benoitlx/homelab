@@ -4,7 +4,7 @@
 backup_enabled: false
 
 # renovate: datasource=pypi depName=borgmatic
-backup_borgmatic_version: "2.2.2"
+backup_borgmatic_version: "2.2.3"
 backup_borgmatic_venv: /opt/borgmatic
 
 # Repository: ssh://<user>@<host>:<port><base>/<inventory_hostname>
