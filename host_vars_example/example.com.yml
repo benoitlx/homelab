@@ -26,3 +26,11 @@ services:
     public: false
     tags:
       - private
+
+# LAN DNS and DHCP, for a host in the dnsmasq_servers group (role dnsmasq)
+dnsmasq_lan_ip: 192.168.1.2
+dnsmasq_dhcp_range: [192.168.1.10, 192.168.1.150, 12h]
+dnsmasq_gateway: 192.168.1.1
+dnsmasq_fallback_dns: [192.168.1.1]
+dnsmasq_dhcp_hosts:
+  - {mac: "aa:bb:cc:dd:ee:ff", name: printer, ip: 192.168.1.20}

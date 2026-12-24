@@ -1,3 +1,11 @@
+- name: Check the DHCP settings
+  ansible.builtin.assert:
+    that:
+      - dnsmasq_dhcp_range | length == 3
+      - dnsmasq_gateway | length > 0
+    fail_msg: Set dnsmasq_dhcp_range ([first, last, lease]) and dnsmasq_gateway, or dnsmasq_dhcp_enabled to false
+  when: dnsmasq_dhcp_enabled
+
 - name: Install dnsmasq
   ansible.builtin.apt:
     update_cache: true
@@ -12,4 +20,5 @@
     owner: root
     group: root
     mode: '644'
+    validate: /usr/sbin/dnsmasq --test --conf-file=%s
   notify: Restart dnsmasq

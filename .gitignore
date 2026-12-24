@@ -31,3 +31,6 @@ roles/artis3n.tailscale/
 # Python bytecode (filter plugins, scripts)
 __pycache__/
 *.pyc
+
+# Ignore graphify output dir
+graphify-out/
