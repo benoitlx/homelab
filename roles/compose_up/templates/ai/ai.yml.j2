@@ -24,7 +24,7 @@ services:
 
   ollama-webui:
     container_name: ollama-webui
-    image: ghcr.io/open-webui/open-webui:v0.14.0
+    image: ghcr.io/open-webui/open-webui:v0.14.3
     volumes:
       - {{ compose_up_base_dir }}/{{ item.file }}/config/ollama/ollama-webui:/app/backend/data
     environment: # https://docs.openwebui.com/getting-started/env-configuration#default_models
