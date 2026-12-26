@@ -1,8 +1,11 @@
 ---
 # Directories this template bind-mounts besides config/, created by the role
-# (tasks/main.yml): Synology's Docker fails on a missing bind mount source
+# (tasks/main.yml): Synology's Docker fails on a missing bind mount source.
+# The apps run as PUID/PGID and create files and folders in their config
+# directory (MediaCover, backups...): it must stay theirs, or each deployment
+# hands it back to root and they can only change the files they already have.
 dirs:
-  - config/prowlarr
-  - config/radarr
-  - config/sonarr
-  - config/qbittorrent
+  - {path: config/prowlarr, owner: "{{ compose_up_arrs_puid }}", group: "{{ compose_up_arrs_pgid }}"}
+  - {path: config/radarr, owner: "{{ compose_up_arrs_puid }}", group: "{{ compose_up_arrs_pgid }}"}
+  - {path: config/sonarr, owner: "{{ compose_up_arrs_puid }}", group: "{{ compose_up_arrs_pgid }}"}
+  - {path: config/qbittorrent, owner: "{{ compose_up_arrs_puid }}", group: "{{ compose_up_arrs_pgid }}"}
